@@ -28,6 +28,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.filled.Feedback
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Translate
@@ -66,6 +67,7 @@ import com.ninja.scan.ui.centeredContentPadding
 import com.ninja.scan.cards.CardsActivity
 import com.ninja.scan.security.AppLock
 import com.ninja.scan.ui.ActionGreen
+import com.ninja.scan.ui.EditAmber
 import com.ninja.scan.ui.SheetAction
 import com.ninja.scan.ui.ShareBlue
 import com.ninja.scan.ui.ThemeToggleButton
@@ -79,6 +81,7 @@ import kotlin.math.abs
 
 private const val WEBSITE_URL = "https://gotka.com/ninja-scan"
 private const val COMMUNITY_URL = "https://chat.whatsapp.com/IcN8xKtmPmF2Icz9wNstYt?s=cl&p=a&mlu=4"
+private const val FEEDBACK_URL = "https://gotka.com/ninja-scan/feedback/"
 
 /** Short app intro, ways to share Ninja Scan or join the community, and a changelog. */
 class AboutActivity : ComponentActivity() {
@@ -299,6 +302,14 @@ private fun AboutScreen(
                 iconTint = WhatsAppGreen,
                 onClick = {
                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(COMMUNITY_URL)))
+                },
+            )
+            SheetAction(
+                Icons.Filled.Feedback,
+                stringResource(R.string.send_feedback),
+                iconTint = EditAmber,
+                onClick = {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(FEEDBACK_URL)))
                 },
             )
             SheetAction(
