@@ -85,7 +85,6 @@ import com.ninja.scan.util.ReviewPrompt
 import kotlin.math.abs
 
 private const val WEBSITE_URL = "https://gotka.com/ninja-scan"
-private const val FEEDBACK_URL = "https://gotka.com/ninja-scan"
 private const val COMMUNITY_URL = "https://chat.whatsapp.com/IcN8xKtmPmF2Icz9wNstYt?s=cl&p=a&mlu=4"
 private const val FEEDBACK_URL = "https://gotka.com/ninja-scan/feedback/"
 
@@ -327,14 +326,6 @@ private fun AboutScreen(
                 stringResource(R.string.rate_app),
                 iconTint = EditAmber,
                 onClick = { ReviewPrompt.openStoreListing(context) },
-            )
-            SheetAction(
-                Icons.Filled.Feedback,
-                stringResource(R.string.send_feedback),
-                iconTint = ShareBlue,
-                onClick = {
-                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(FEEDBACK_URL)))
-                },
             )
             SheetAction(
                 Icons.Filled.Chat,
