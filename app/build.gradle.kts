@@ -114,6 +114,9 @@ dependencies {
     // App-open biometric lock
     implementation(libs.androidx.biometric)
 
+    // Google Play In-App Review: asks for a rating without leaving the app
+    implementation(libs.play.review)
+
     // Local library of scans
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)

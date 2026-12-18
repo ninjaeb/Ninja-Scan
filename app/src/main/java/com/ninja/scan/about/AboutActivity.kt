@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -70,6 +71,7 @@ import com.ninja.scan.R
 import com.ninja.scan.cards.CardsActivity
 import com.ninja.scan.security.AppLock
 import com.ninja.scan.ui.ActionGreen
+import com.ninja.scan.ui.EditAmber
 import com.ninja.scan.ui.SheetAction
 import com.ninja.scan.ui.ShareBlue
 import com.ninja.scan.ui.ThemeToggleButton
@@ -78,6 +80,7 @@ import com.ninja.scan.ui.brandedNavigationItemColors
 import com.ninja.scan.ui.theme.DocScannerTheme
 import com.ninja.scan.ui.theme.LocalePrefs
 import com.ninja.scan.ui.theme.ThemePrefs
+import com.ninja.scan.util.ReviewPrompt
 import kotlin.math.abs
 
 private const val WEBSITE_URL = "https://gotka.com/ninja-scan"
@@ -315,6 +318,12 @@ private fun AboutScreen(
                     }
                     context.startActivity(Intent.createChooser(send, context.getString(R.string.share_app)))
                 },
+            )
+            SheetAction(
+                Icons.Filled.Star,
+                stringResource(R.string.rate_app),
+                iconTint = EditAmber,
+                onClick = { ReviewPrompt.openStoreListing(context) },
             )
             SheetAction(
                 Icons.Filled.Chat,
