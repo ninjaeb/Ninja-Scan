@@ -80,7 +80,7 @@ import com.ninja.scan.ui.theme.LocalePrefs
 import com.ninja.scan.ui.theme.ThemePrefs
 import kotlin.math.abs
 
-private const val WEBSITE_URL = "https://share2.io/ninja-scan"
+private const val WEBSITE_URL = "https://gotka.com/ninja-scan"
 private const val COMMUNITY_URL = "https://chat.whatsapp.com/IcN8xKtmPmF2Icz9wNstYt?s=cl&p=a&mlu=4"
 
 /** Short app intro, ways to share Ninja Scan or join the community, and a changelog. */
