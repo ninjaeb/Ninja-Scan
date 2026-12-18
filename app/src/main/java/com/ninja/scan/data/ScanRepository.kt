@@ -18,6 +18,7 @@ import com.ninja.scan.drive.DriveManifest
 import com.ninja.scan.drive.DriveRestClient
 import com.ninja.scan.util.CardParser
 import com.ninja.scan.util.EditPage
+import com.ninja.scan.util.DocxWriter
 import com.ninja.scan.util.ImageOptimizer
 import com.ninja.scan.util.OcrLayout
 import com.ninja.scan.util.PdfEditor
@@ -606,6 +607,20 @@ class ScanRepository(
         } else {
             source.copyTo(target, overwrite = true)
         }
+        target
+    }
+
+    /** Writes the scan's recognized (OCR) text to a named .txt file for sharing. */
+    suspend fun prepareTextFile(scan: ScanDocument): File = withContext(Dispatchers.IO) {
+        val target = File(shareDir, "${shareBaseName(scan)}.txt")
+        target.writeText(scan.ocrText.trim(), Charsets.UTF_8)
+        target
+    }
+
+    /** Writes the scan's recognized (OCR) text to a named Word (.docx) file for sharing. */
+    suspend fun prepareDocx(scan: ScanDocument): File = withContext(Dispatchers.IO) {
+        val target = File(shareDir, "${shareBaseName(scan)}.docx")
+        target.outputStream().use { DocxWriter.write(it, scan.title, scan.ocrText.trim()) }
         target
     }
 

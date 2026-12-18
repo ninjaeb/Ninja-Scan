@@ -39,11 +39,15 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -92,6 +96,7 @@ import com.ninja.scan.ui.HintPrefs
 import com.ninja.scan.ui.LongPressHint
 import com.ninja.scan.ui.PagesShareSheet
 import com.ninja.scan.ui.ShareBlue
+import com.ninja.scan.ui.RecognizedTextDialog
 import com.ninja.scan.ui.ShareFormatSheet
 import com.ninja.scan.ui.theme.DocScannerTheme
 import com.ninja.scan.ui.theme.LocalePrefs
@@ -154,6 +159,8 @@ private fun PdfViewerScreen(scanId: Long, onBack: () -> Unit) {
     var sharing by remember { mutableStateOf(false) }
     var editingWatermark by remember { mutableStateOf(false) }
     var renamingTitle by remember { mutableStateOf(false) }
+    var moreMenuOpen by remember { mutableStateOf(false) }
+    var viewingText by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
 
     // Long-press a page thumbnail to pick several pages and export/share
@@ -313,6 +320,31 @@ private fun PdfViewerScreen(scanId: Long, onBack: () -> Unit) {
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
                             )
+                        }
+                    },
+                    actions = {
+                        Box {
+                            IconButton(
+                                onClick = { moreMenuOpen = true },
+                                enabled = current != null,
+                            ) {
+                                Icon(
+                                    Icons.Filled.MoreVert,
+                                    contentDescription = stringResource(R.string.more_options),
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = moreMenuOpen,
+                                onDismissRequest = { moreMenuOpen = false },
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.recognized_text)) },
+                                    leadingIcon = {
+                                        Icon(Icons.Filled.TextFields, contentDescription = null, tint = FolderIndigo)
+                                    },
+                                    onClick = { moreMenuOpen = false; viewingText = true },
+                                )
+                            }
                         }
                     },
                 )
@@ -481,6 +513,15 @@ private fun PdfViewerScreen(scanId: Long, onBack: () -> Unit) {
                     snackbarHostState.showSnackbar(message)
                 }
             },
+        )
+    }
+
+    if (viewingText && current != null) {
+        RecognizedTextDialog(
+            text = current.ocrText,
+            onDismiss = { viewingText = false },
+            onShareTxt = { viewingText = false; ShareActions.shareText(activity, current) },
+            onShareDocx = { viewingText = false; ShareActions.shareDocx(activity, current) },
         )
     }
 

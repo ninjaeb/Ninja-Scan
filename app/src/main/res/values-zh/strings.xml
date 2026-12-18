@@ -179,4 +179,12 @@
         <item>当 Drive 中存在重复的备份文件夹时,恢复功能更加可靠</item>
         <item>Drive 备份体积更小,且不影响质量</item>
     </string-array>
+    <string name="recognized_text">识别的文字</string>
+    <string name="recognized_text_empty">此文档中未识别到文字。</string>
+    <string name="text_copied">文字已复制</string>
+    <string name="copy_text">复制文字</string>
+    <string name="share_as_txt">分享为 .txt</string>
+    <string name="share_as_word">分享为 Word (.docx)</string>
+    <string name="close">关闭</string>
+    <string name="more_options">更多选项</string>
 </resources>

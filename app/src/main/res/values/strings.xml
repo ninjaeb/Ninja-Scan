@@ -182,4 +182,12 @@
         <item>More reliable restore when a duplicate backup folder exists in Drive</item>
         <item>Smaller Drive backups, with no extra loss in quality</item>
     </string-array>
+    <string name="recognized_text">Recognized text</string>
+    <string name="recognized_text_empty">No text was recognized in this document.</string>
+    <string name="text_copied">Text copied</string>
+    <string name="copy_text">Copy text</string>
+    <string name="share_as_txt">Share as .txt</string>
+    <string name="share_as_word">Share as Word (.docx)</string>
+    <string name="close">Close</string>
+    <string name="more_options">More options</string>
 </resources>
