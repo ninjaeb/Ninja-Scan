@@ -22,6 +22,7 @@ import com.ninja.scan.util.DocxWriter
 import com.ninja.scan.util.ImageOptimizer
 import com.ninja.scan.util.OcrLayout
 import com.ninja.scan.util.PdfEditor
+import com.ninja.scan.util.VcardWriter
 import com.ninja.scan.util.XlsxWriter
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
@@ -832,6 +833,28 @@ class ScanRepository(
                 val tagsByCard = getCardTagsByCard()
                 context.contentResolver.openOutputStream(destination)?.use { output ->
                     XlsxWriter.write(output, "Contacts", CARD_COLUMNS, cards.map { cardRow(it, tagsByCard) })
+                } != null
+            }.getOrDefault(false)
+        }
+
+    /**
+     * Writes cards as a vCard (.vcf) file to a SAF destination. vCard imports
+     * into phone Contacts, Google Contacts, Outlook and most CRMs.
+     */
+    suspend fun exportCardsVcf(cards: List<BusinessCard>, destination: Uri): Boolean =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val tagsByCard = getCardTagsByCard()
+                val contacts = cards.map { card ->
+                    VcardWriter.Contact(
+                        name = card.name, company = card.company, jobTitle = card.jobTitle,
+                        phone = card.phone, email = card.email, website = card.website,
+                        address = card.address, notes = card.notes,
+                        tags = tagsByCard[card.id].orEmpty().map { it.title },
+                    )
+                }
+                context.contentResolver.openOutputStream(destination)?.use { output ->
+                    output.write(VcardWriter.build(contacts).toByteArray(Charsets.UTF_8))
                 } != null
             }.getOrDefault(false)
         }
