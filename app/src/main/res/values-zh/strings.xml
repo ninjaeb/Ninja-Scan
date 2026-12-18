@@ -199,4 +199,11 @@
     <string name="qr_wifi_open">开放网络（无密码）</string>
     <string name="qr_scan_failed">无法扫描该代码</string>
     <string name="qr_no_app">没有可打开此内容的应用</string>
+    <string name="protect_pdf">加密分享（需密码）</string>
+    <string name="protect_pdf_hint">分享加密副本（AES-128），打开时需要此密码。忘记密码后 Ninja Scan 无法找回。</string>
+    <string name="password">密码</string>
+    <string name="confirm_password">确认密码</string>
+    <string name="password_too_short">至少需要 4 个字符</string>
+    <string name="password_chars">仅限字母、数字和标准键盘符号</string>
+    <string name="password_mismatch">两次输入的密码不一致</string>
 </resources>

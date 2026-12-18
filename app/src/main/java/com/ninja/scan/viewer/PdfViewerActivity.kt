@@ -39,6 +39,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.Print
@@ -95,6 +96,7 @@ import com.ninja.scan.ui.FolderIndigo
 import com.ninja.scan.ui.HintPrefs
 import com.ninja.scan.ui.LongPressHint
 import com.ninja.scan.ui.PagesShareSheet
+import com.ninja.scan.ui.PasswordProtectDialog
 import com.ninja.scan.ui.ShareBlue
 import com.ninja.scan.ui.RecognizedTextDialog
 import com.ninja.scan.ui.ShareFormatSheet
@@ -161,6 +163,7 @@ private fun PdfViewerScreen(scanId: Long, onBack: () -> Unit) {
     var renamingTitle by remember { mutableStateOf(false) }
     var moreMenuOpen by remember { mutableStateOf(false) }
     var viewingText by remember { mutableStateOf(false) }
+    var protectingPdf by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
 
     // Long-press a page thumbnail to pick several pages and export/share
@@ -344,6 +347,13 @@ private fun PdfViewerScreen(scanId: Long, onBack: () -> Unit) {
                                     },
                                     onClick = { moreMenuOpen = false; viewingText = true },
                                 )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.protect_pdf)) },
+                                    leadingIcon = {
+                                        Icon(Icons.Filled.Lock, contentDescription = null, tint = DestructiveRed)
+                                    },
+                                    onClick = { moreMenuOpen = false; protectingPdf = true },
+                                )
                             }
                         }
                     },
@@ -512,6 +522,16 @@ private fun PdfViewerScreen(scanId: Long, onBack: () -> Unit) {
                     }
                     snackbarHostState.showSnackbar(message)
                 }
+            },
+        )
+    }
+
+    if (protectingPdf && current != null) {
+        PasswordProtectDialog(
+            onDismiss = { protectingPdf = false },
+            onConfirm = { password ->
+                protectingPdf = false
+                ShareActions.sharePasswordProtectedPdf(activity, current, password)
             },
         )
     }

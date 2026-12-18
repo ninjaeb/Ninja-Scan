@@ -28,6 +28,13 @@ object ShareActions {
         }
     }
 
+    /** Shares an AES-encrypted copy of the PDF that needs [password] to open. */
+    fun sharePasswordProtectedPdf(activity: ComponentActivity, scan: ScanDocument, password: String) {
+        launchShare(activity, scan) { repository ->
+            listOf(repository.preparePasswordProtectedPdf(scan, password)) to "application/pdf"
+        }
+    }
+
     /** Shares the recognized text as a plain .txt file. */
     fun shareText(activity: ComponentActivity, scan: ScanDocument) {
         launchShare(activity, scan) { repository ->

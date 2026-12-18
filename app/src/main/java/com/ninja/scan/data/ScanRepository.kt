@@ -611,6 +611,24 @@ class ScanRepository(
         target
     }
 
+    /**
+     * Builds an AES-128 password-protected copy of the scan (watermarked if
+     * set) for sharing. Pages are re-rendered from the stored PDF, so this
+     * works for scanned, imported and edited documents alike.
+     */
+    suspend fun preparePasswordProtectedPdf(scan: ScanDocument, password: String): File =
+        withContext(Dispatchers.IO) {
+            val source = File(scan.pdfPath)
+            val target = File(shareDir, "${pdfShareBaseName(scan)}-protected.pdf")
+            val pages = List(PdfEditor.pageCount(source)) { EditPage.FromPdf(it) }
+            check(
+                PdfEditor.rebuildPdf(
+                    context, source, pages, scan.watermark, target, scan.isIdCard, password,
+                ) > 0
+            ) { "Could not prepare the document" }
+            target
+        }
+
     /** Writes the scan's recognized (OCR) text to a named .txt file for sharing. */
     suspend fun prepareTextFile(scan: ScanDocument): File = withContext(Dispatchers.IO) {
         val target = File(shareDir, "${shareBaseName(scan)}.txt")

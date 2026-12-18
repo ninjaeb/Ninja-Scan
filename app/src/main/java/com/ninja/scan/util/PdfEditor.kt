@@ -80,7 +80,8 @@ object PdfEditor {
      * images), applying per-page rotation and an optional diagonal text
      * [watermark] across every page. [isIdCard] targets the watermark at the
      * front/back card regions instead of the whole page — see [applyWatermark].
-     * Returns the number of pages written.
+     * A non-empty [password] encrypts the output (AES-128) so it can only be
+     * opened with that password. Returns the number of pages written.
      */
     fun rebuildPdf(
         context: Context,
@@ -89,8 +90,9 @@ object PdfEditor {
         watermark: String?,
         target: File,
         isIdCard: Boolean = false,
+        password: String? = null,
     ): Int {
-        val writer = JpegPdfWriter(target)
+        val writer = JpegPdfWriter(target, password)
         openRenderer(sourcePdf).use { renderer ->
             for (spec in pages) {
                 val source = when (spec) {
