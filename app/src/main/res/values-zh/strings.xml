@@ -188,4 +188,15 @@
     <string name="close">关闭</string>
     <string name="more_options">更多选项</string>
     <string name="export_vcard">导出为 vCard（通讯录 / CRM）</string>
+    <string name="scan_qr">扫描二维码 / 条形码</string>
+    <string name="qr_result_title">扫描结果</string>
+    <string name="qr_open_link">打开链接</string>
+    <string name="qr_send_email">发送电子邮件</string>
+    <string name="qr_call">拨打电话</string>
+    <string name="qr_copy_password">复制密码</string>
+    <string name="qr_wifi_name">Wi-Fi 网络：%1$s</string>
+    <string name="qr_wifi_password">密码：%1$s</string>
+    <string name="qr_wifi_open">开放网络（无密码）</string>
+    <string name="qr_scan_failed">无法扫描该代码</string>
+    <string name="qr_no_app">没有可打开此内容的应用</string>
 </resources>

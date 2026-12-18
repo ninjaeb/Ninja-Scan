@@ -105,6 +105,9 @@ dependencies {
 
     // ML Kit text recognition (on-device, via Play services): searchable scans
     implementation(libs.mlkit.text.recognition)
+
+    // Google code scanner: QR / barcode scanning with no camera permission needed
+    implementation(libs.play.services.code.scanner)
     implementation(libs.kotlinx.coroutines.play.services)
 
     // Google Drive backup: OAuth authorization + background uploads

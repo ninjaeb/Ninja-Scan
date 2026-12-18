@@ -188,4 +188,15 @@
     <string name="close">Tutup</string>
     <string name="more_options">Lagi pilihan</string>
     <string name="export_vcard">Eksport sebagai vCard (Kenalan / CRM)</string>
+    <string name="scan_qr">Imbas kod QR / kod bar</string>
+    <string name="qr_result_title">Kod yang diimbas</string>
+    <string name="qr_open_link">Buka pautan</string>
+    <string name="qr_send_email">Hantar e-mel</string>
+    <string name="qr_call">Panggil</string>
+    <string name="qr_copy_password">Salin kata laluan</string>
+    <string name="qr_wifi_name">Rangkaian Wi-Fi: %1$s</string>
+    <string name="qr_wifi_password">Kata laluan: %1$s</string>
+    <string name="qr_wifi_open">Rangkaian terbuka (tiada kata laluan)</string>
+    <string name="qr_scan_failed">Tidak dapat mengimbas kod</string>
+    <string name="qr_no_app">Tiada aplikasi yang boleh membuka ini</string>
 </resources>

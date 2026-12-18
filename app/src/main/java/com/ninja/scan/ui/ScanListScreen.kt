@@ -1,5 +1,6 @@
 package com.ninja.scan.ui
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -86,7 +87,9 @@ import coil.compose.AsyncImage
 import com.ninja.scan.R
 import com.ninja.scan.data.DocumentTag
 import com.ninja.scan.data.ScanDocument
+import com.ninja.scan.util.QrContent
 import com.ninja.scan.util.SmartNamer
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import com.ninja.scan.drive.DriveBackup
 import android.text.format.DateUtils
 import android.text.format.Formatter
@@ -176,6 +179,7 @@ fun ScanListScreen(
     BackHandler(enabled = selectionActive) { selectedIds.clear() }
 
     var showAddSheet by remember { mutableStateOf(false) }
+    var qrResult by remember { mutableStateOf<QrContent?>(null) }
 
     val context = LocalContext.current
     var viewingRecoveryKey by remember { mutableStateOf(false) }
@@ -572,8 +576,22 @@ fun ScanListScreen(
             onScanIdCard = { showAddSheet = false; onScanIdCardClick() },
             onImportPdf = { showAddSheet = false; onImportPdfClick() },
             onImportImages = { showAddSheet = false; onImportImagesClick() },
+            onScanQr = {
+                showAddSheet = false
+                // Google's code scanner needs no camera permission and shows
+                // its own UI; cancelling it just returns here.
+                GmsBarcodeScanning.getClient(context).startScan()
+                    .addOnSuccessListener { barcode ->
+                        barcode.rawValue?.let { qrResult = QrContent.classify(it) }
+                    }
+                    .addOnFailureListener {
+                        Toast.makeText(context, R.string.qr_scan_failed, Toast.LENGTH_SHORT).show()
+                    }
+            },
         )
     }
+
+    qrResult?.let { QrResultDialog(content = it, onDismiss = { qrResult = null }) }
 
     if (viewingRecoveryKey) {
         DriveBackup.currentRecoveryKey(context)?.let { code ->
