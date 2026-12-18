@@ -86,6 +86,7 @@ import coil.compose.AsyncImage
 import com.ninja.scan.R
 import com.ninja.scan.data.DocumentTag
 import com.ninja.scan.data.ScanDocument
+import com.ninja.scan.util.SmartNamer
 import com.ninja.scan.drive.DriveBackup
 import android.text.format.DateUtils
 import android.text.format.Formatter
@@ -591,8 +592,18 @@ private fun SaveDetailsDialog(
     onDismiss: () -> Unit,
     onRequestCreateTag: () -> Unit,
 ) {
+    // Suggest a name from the scanned text ("Invoice – Shopee – 18 Dec 2026");
+    // falls back to the generic timestamped name when nothing readable is found.
+    val suggestedTitle = remember(scan.id) {
+        SmartNamer.suggest(
+            scan.ocrText,
+            java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.getDefault())
+                .format(java.util.Date(scan.createdAt)),
+        )
+    }
+    val initialTitle = suggestedTitle ?: scan.title
     var titleField by remember(scan.id) {
-        mutableStateOf(TextFieldValue(scan.title, selection = TextRange(0, scan.title.length)))
+        mutableStateOf(TextFieldValue(initialTitle, selection = TextRange(0, initialTitle.length)))
     }
     // A freshly saved scan starts with no tags, so this only ever grows.
     var selectedTagIds by remember(scan.id) { mutableStateOf<Set<Long>>(emptySet()) }
@@ -611,6 +622,14 @@ private fun SaveDetailsDialog(
                     modifier = Modifier.focusRequester(nameFocusRequester),
                 )
                 LaunchedEffect(Unit) { nameFocusRequester.requestFocus() }
+                if (suggestedTitle != null) {
+                    Text(
+                        stringResource(R.string.title_suggested_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
                 Text(
                     stringResource(R.string.save_details_tags),
                     style = MaterialTheme.typography.labelLarge,

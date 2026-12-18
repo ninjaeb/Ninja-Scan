@@ -109,6 +109,7 @@
     <string name="hint_long_press_pages">Tekan lama halaman untuk memilih berbilang bagi eksport atau pemadaman, atau bahagian depan dan belakang kad untuk digabungkan menjadi kad pengenalan</string>
     <string name="field_address">Alamat</string>
     <string name="save_details_title">Imbasan disimpan — namakannya?</string>
+    <string name="title_suggested_hint">Dicadangkan daripada teks dalam imbasan anda</string>
     <string name="search_cards_hint">Cari kenalan</string>
     <string name="no_card_results">Tiada kenalan sepadan dengan carian anda</string>
     <string name="field_notes">Nota</string>
