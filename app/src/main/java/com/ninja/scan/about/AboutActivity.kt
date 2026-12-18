@@ -30,6 +30,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.ContactPage
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Feedback
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Share
@@ -84,6 +85,7 @@ import com.ninja.scan.util.ReviewPrompt
 import kotlin.math.abs
 
 private const val WEBSITE_URL = "https://gotka.com/ninja-scan"
+private const val FEEDBACK_URL = "https://gotka.com/ninja-scan"
 private const val COMMUNITY_URL = "https://chat.whatsapp.com/IcN8xKtmPmF2Icz9wNstYt?s=cl&p=a&mlu=4"
 
 /** Short app intro, ways to share Ninja Scan or join the community, and a changelog. */
@@ -324,6 +326,14 @@ private fun AboutScreen(
                 stringResource(R.string.rate_app),
                 iconTint = EditAmber,
                 onClick = { ReviewPrompt.openStoreListing(context) },
+            )
+            SheetAction(
+                Icons.Filled.Feedback,
+                stringResource(R.string.send_feedback),
+                iconTint = ShareBlue,
+                onClick = {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(FEEDBACK_URL)))
+                },
             )
             SheetAction(
                 Icons.Filled.Chat,
