@@ -17,7 +17,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -30,11 +32,9 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.ContactPage
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Label
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
@@ -53,8 +53,6 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -182,7 +180,11 @@ fun ScanListScreen(
         mutableStateOf(!HintPrefs.isDismissed(context, HINT_KEY_DOCUMENTS))
     }
 
-    Scaffold(
+    MainNavScaffold(
+        selected = MainDestination.Documents,
+        onOpenDocuments = {},
+        onOpenCards = onOpenCards,
+        onOpenAbout = onOpenAbout,
         // A horizontal swipe in either direction jumps to Cards, matching the
         // "Cards" bottom-nav tab one screen over. Consumed only past a
         // deliberate threshold so it can't misfire from small drags/taps.
@@ -255,31 +257,6 @@ fun ScanListScreen(
             }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        bottomBar = {
-            NavigationBar {
-                NavigationBarItem(
-                    selected = true,
-                    onClick = {},
-                    icon = { Icon(Icons.Filled.Description, contentDescription = null) },
-                    label = { Text(stringResource(R.string.nav_documents)) },
-                    colors = brandedNavigationItemColors(),
-                )
-                NavigationBarItem(
-                    selected = false,
-                    onClick = onOpenCards,
-                    icon = { Icon(Icons.Filled.ContactPage, contentDescription = null) },
-                    label = { Text(stringResource(R.string.nav_cards)) },
-                    colors = brandedNavigationItemColors(),
-                )
-                NavigationBarItem(
-                    selected = false,
-                    onClick = onOpenAbout,
-                    icon = { Icon(Icons.Filled.Info, contentDescription = null) },
-                    label = { Text(stringResource(R.string.nav_about)) },
-                    colors = brandedNavigationItemColors(),
-                )
-            }
-        },
         floatingActionButton = {
             // One entry point for every way to add to the library — scanning
             // (document/card/ID) or importing an existing PDF/images —
@@ -392,7 +369,10 @@ fun ScanListScreen(
                     }
                 }
                 scans.isEmpty() -> EmptyLibrary()
-                else -> LazyColumn(
+                else -> LazyVerticalGrid(
+                    // One column on phones; as many ~340dp columns as fit on
+                    // tablets and unfolded foldables.
+                    columns = if (isWideLayout()) GridCells.Adaptive(340.dp) else GridCells.Fixed(1),
                     modifier = Modifier.fillMaxSize(),
                     // Bottom padding must clear the single FAB (56dp) plus
                     // Scaffold's own margin around it, or the last row hides
@@ -401,6 +381,7 @@ fun ScanListScreen(
                         start = 16.dp, end = 16.dp, top = 8.dp, bottom = 104.dp
                     ),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     items(scans, key = { it.id }) { scan ->
                         ScanRow(

@@ -3,10 +3,16 @@ package com.ninja.scan.ui
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
@@ -17,6 +23,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.ContactPage
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.TouchApp
@@ -26,16 +35,25 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemColors
 import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import com.ninja.scan.R
 
@@ -164,6 +182,116 @@ fun brandedNavigationItemColors(): NavigationBarItemColors = NavigationBarItemDe
     selectedTextColor = MaterialTheme.colorScheme.primary,
     indicatorColor = MaterialTheme.colorScheme.primary,
 )
+
+/** Windows at least this wide (tablets, unfolded foldables, large multi-window panes) get the wide layout. */
+const val WIDE_LAYOUT_MIN_WIDTH_DP = 600
+
+/** Readable cap for single-column content (forms, About, PDF pages) so it doesn't stretch across a tablet. */
+val MaxContentWidth: Dp = 640.dp
+
+/** Pure so it is unit-testable; the composable below feeds it the live window width. */
+fun isWideWidth(widthDp: Int): Boolean = widthDp >= WIDE_LAYOUT_MIN_WIDTH_DP
+
+/**
+ * True when the window is wide enough for the tablet/unfolded layout.
+ * Reads the *window* width, so it also reacts to a fold/unfold, rotation,
+ * split-screen and freeform resizing (the Activities declare these in
+ * `configChanges`, so they recompose instead of restarting).
+ */
+@Composable
+fun isWideLayout(): Boolean = isWideWidth(LocalConfiguration.current.screenWidthDp)
+
+/**
+ * Extra horizontal padding that centers content at [max] width on wide
+ * windows (0 on phones). Used instead of a wrapper Box where a long scrolling
+ * Column is cheaper to pad than to re-nest.
+ */
+@Composable
+fun centeredContentPadding(max: Dp = MaxContentWidth): Dp =
+    ((LocalConfiguration.current.screenWidthDp.dp - max) / 2).coerceAtLeast(0.dp)
+
+enum class MainDestination { Documents, Cards, About }
+
+/**
+ * Scaffold shared by the three top-level screens (Documents / Cards / About).
+ * Compact windows get the usual bottom [NavigationBar]; wide windows get a
+ * [NavigationRail] on the start edge instead, which is the Material
+ * guidance for tablets and unfolded foldables and keeps the thumb-reach
+ * bottom bar from floating far away at the bottom of a big screen.
+ */
+@Composable
+fun MainNavScaffold(
+    selected: MainDestination,
+    onOpenDocuments: () -> Unit,
+    onOpenCards: () -> Unit,
+    onOpenAbout: () -> Unit,
+    modifier: Modifier = Modifier,
+    topBar: @Composable () -> Unit = {},
+    snackbarHost: @Composable () -> Unit = {},
+    floatingActionButton: @Composable () -> Unit = {},
+    content: @Composable (PaddingValues) -> Unit,
+) {
+    val destinations = listOf(
+        Triple(MainDestination.Documents, Icons.Filled.Description, R.string.nav_documents) to onOpenDocuments,
+        Triple(MainDestination.Cards, Icons.Filled.ContactPage, R.string.nav_cards) to onOpenCards,
+        Triple(MainDestination.About, Icons.Filled.Info, R.string.nav_about) to onOpenAbout,
+    )
+    if (isWideLayout()) {
+        Row(modifier = modifier) {
+            NavigationRail {
+                Spacer(Modifier.weight(1f))
+                destinations.forEach { (item, onClick) ->
+                    val (destination, icon, label) = item
+                    NavigationRailItem(
+                        selected = destination == selected,
+                        onClick = if (destination == selected) ({}) else onClick,
+                        icon = { Icon(icon, contentDescription = null) },
+                        label = { Text(stringResource(label)) },
+                        colors = NavigationRailItemDefaults.colors(
+                            selectedIconColor = MaterialTheme.colorScheme.onPrimary,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                            indicatorColor = MaterialTheme.colorScheme.primary,
+                        ),
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+            }
+            Scaffold(
+                modifier = Modifier.weight(1f),
+                topBar = topBar,
+                snackbarHost = snackbarHost,
+                floatingActionButton = floatingActionButton,
+                // The rail already drew under the start-edge system insets
+                // (display cutout / gesture area); don't pad for them twice.
+                contentWindowInsets = WindowInsets.systemBars
+                    .only(WindowInsetsSides.End + WindowInsetsSides.Vertical),
+                content = content,
+            )
+        }
+    } else {
+        Scaffold(
+            modifier = modifier,
+            topBar = topBar,
+            snackbarHost = snackbarHost,
+            floatingActionButton = floatingActionButton,
+            bottomBar = {
+                NavigationBar {
+                    destinations.forEach { (item, onClick) ->
+                        val (destination, icon, label) = item
+                        NavigationBarItem(
+                            selected = destination == selected,
+                            onClick = if (destination == selected) ({}) else onClick,
+                            icon = { Icon(icon, contentDescription = null) },
+                            label = { Text(stringResource(label)) },
+                            colors = brandedNavigationItemColors(),
+                        )
+                    }
+                }
+            },
+            content = content,
+        )
+    }
+}
 
 /** Item counts read from a running backup/restore WorkInfo's progress Data. */
 data class SyncProgress(val current: Int, val total: Int)

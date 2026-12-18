@@ -19,6 +19,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -32,8 +33,9 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -51,12 +53,10 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContactPage
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PersonAdd
-import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.MoreVert
@@ -77,8 +77,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -113,6 +111,7 @@ import coil.compose.AsyncImage
 import com.ninja.scan.DocScannerApp
 import com.ninja.scan.MainActivity
 import com.ninja.scan.R
+import com.ninja.scan.ui.centeredContentPadding
 import com.ninja.scan.about.AboutActivity
 import com.ninja.scan.data.BusinessCard
 import com.ninja.scan.data.Tag
@@ -135,10 +134,12 @@ import com.ninja.scan.ui.SyncProgress
 import com.ninja.scan.ui.TagEditorDialog
 import com.ninja.scan.ui.ThemeToggleButton
 import com.ninja.scan.ui.WhatsAppGreen
-import com.ninja.scan.ui.brandedNavigationItemColors
 import com.ninja.scan.ui.theme.DocScannerTheme
 import com.ninja.scan.ui.theme.LocalePrefs
 import com.ninja.scan.ui.theme.ThemePrefs
+import com.ninja.scan.ui.MainDestination
+import com.ninja.scan.ui.MainNavScaffold
+import com.ninja.scan.ui.isWideLayout
 import com.google.android.gms.auth.api.identity.Identity
 import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
@@ -507,7 +508,11 @@ private fun CardsScreen(
         return
     }
 
-    Scaffold(
+    MainNavScaffold(
+        selected = MainDestination.Cards,
+        onOpenDocuments = onOpenDocuments,
+        onOpenCards = {},
+        onOpenAbout = { context.startActivity(AboutActivity.intent(context)) },
         // A horizontal swipe in either direction goes back to Documents, one
         // screen over. Consumed only past a deliberate threshold so it can't
         // misfire from small drags/taps.
@@ -635,31 +640,6 @@ private fun CardsScreen(
             }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        bottomBar = {
-            NavigationBar {
-                NavigationBarItem(
-                    selected = false,
-                    onClick = onOpenDocuments,
-                    icon = { Icon(Icons.Filled.Description, contentDescription = null) },
-                    label = { Text(stringResource(R.string.nav_documents)) },
-                    colors = brandedNavigationItemColors(),
-                )
-                NavigationBarItem(
-                    selected = true,
-                    onClick = {},
-                    icon = { Icon(Icons.Filled.ContactPage, contentDescription = null) },
-                    label = { Text(stringResource(R.string.nav_cards)) },
-                    colors = brandedNavigationItemColors(),
-                )
-                NavigationBarItem(
-                    selected = false,
-                    onClick = { context.startActivity(AboutActivity.intent(context)) },
-                    icon = { Icon(Icons.Filled.Info, contentDescription = null) },
-                    label = { Text(stringResource(R.string.nav_about)) },
-                    colors = brandedNavigationItemColors(),
-                )
-            }
-        },
         floatingActionButton = {
             Column(horizontalAlignment = Alignment.End) {
                 ExtendedFloatingActionButton(
@@ -825,7 +805,8 @@ private fun CardsScreen(
                     }
                 }
 
-                else -> LazyColumn(
+                else -> LazyVerticalGrid(
+                    columns = if (isWideLayout()) GridCells.Adaptive(340.dp) else GridCells.Fixed(1),
                     modifier = Modifier.fillMaxSize(),
                     // Bottom padding must clear the two stacked FABs (56dp
                     // each + 12dp spacer between = 124dp) plus Scaffold's own
@@ -834,6 +815,7 @@ private fun CardsScreen(
                         start = 16.dp, end = 16.dp, top = 8.dp, bottom = 180.dp
                     ),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     items(filteredCards, key = { it.id }) { card ->
                         val cardTags = tagsByCard[card.id].orEmpty()
@@ -1254,7 +1236,7 @@ private fun CardDetailScreen(
                     // (enforced on Android 15) draws the buttons behind the
                     // system navigation bar.
                     .navigationBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(horizontal = 16.dp + centeredContentPadding(), vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 OutlinedButton(
@@ -1288,7 +1270,7 @@ private fun CardDetailScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 16.dp + centeredContentPadding(), vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             val thumbnail = card.thumbnailPath?.let(::File)?.takeIf { it.exists() }
