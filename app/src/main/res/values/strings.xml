@@ -175,12 +175,13 @@
     <string name="language_option_zh">中文</string>
     <string name="language_option_ms">Bahasa Melayu</string>
     <string-array name="changelog_items">
-        <item>Documents now use tags instead of folders, just like Business Cards</item>
-        <item>Combining a card\'s front and back now adds it as a new page in the same document</item>
-        <item>Delete just the pages you select from inside a document</item>
-        <item>Fixed Drive restore not working correctly after reinstalling the app</item>
-        <item>More reliable restore when a duplicate backup folder exists in Drive</item>
-        <item>Smaller Drive backups, with no extra loss in quality</item>
+        <item>Sign documents with your finger — draw a signature and place it on any page</item>
+        <item>Share a PDF with a password (AES encryption)</item>
+        <item>Merge several documents into one, or copy selected pages into a new document</item>
+        <item>Scan QR codes and barcodes, with one-tap actions for links, email, phone numbers and Wi-Fi</item>
+        <item>Copy a scan\'s recognized text, or share it as a .txt or Word file</item>
+        <item>Get a suggested name from the scanned text right after scanning</item>
+        <item>Export business cards as vCard for Contacts and CRMs</item>
     </string-array>
     <string name="recognized_text">Recognized text</string>
     <string name="recognized_text_empty">No text was recognized in this document.</string>

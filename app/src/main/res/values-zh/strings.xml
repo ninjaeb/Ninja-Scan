@@ -172,12 +172,13 @@
     <string name="language_dialog_title">选择语言</string>
     <string name="language_system_default">系统默认</string>
     <string-array name="changelog_items">
-        <item>文档现在与名片一样,使用标签而非文件夹</item>
-        <item>合并名片正反面后,会作为新页面添加到同一文档中</item>
-        <item>只删除您在文档内选择的页面</item>
-        <item>修复了重新安装应用后 Drive 恢复无法正常工作的问题</item>
-        <item>当 Drive 中存在重复的备份文件夹时,恢复功能更加可靠</item>
-        <item>Drive 备份体积更小,且不影响质量</item>
+        <item>用手指签署文档——绘制签名并放置在任意页面</item>
+        <item>为 PDF 设置密码后分享(AES 加密)</item>
+        <item>将多个文档合并为一个,或将所选页面复制为新文档</item>
+        <item>扫描二维码和条形码,链接、邮箱、电话和 Wi-Fi 一键操作</item>
+        <item>复制扫描的识别文字,或分享为 .txt 或 Word 文件</item>
+        <item>扫描后根据文字内容自动建议文档名称</item>
+        <item>将名片导出为 vCard,方便导入通讯录和 CRM</item>
     </string-array>
     <string name="recognized_text">识别的文字</string>
     <string name="recognized_text_empty">此文档中未识别到文字。</string>

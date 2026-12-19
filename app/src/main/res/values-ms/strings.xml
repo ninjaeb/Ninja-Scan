@@ -172,12 +172,13 @@
     <string name="language_dialog_title">Pilih bahasa</string>
     <string name="language_system_default">Lalai sistem</string>
     <string-array name="changelog_items">
-        <item>Dokumen kini menggunakan tag dan bukan folder, sama seperti Kad Perniagaan</item>
-        <item>Menggabungkan bahagian depan dan belakang kad kini menambahkannya sebagai halaman baharu dalam dokumen yang sama</item>
-        <item>Padam hanya halaman yang anda pilih di dalam dokumen</item>
-        <item>Membaiki pemulihan Drive yang tidak berfungsi dengan betul selepas memasang semula aplikasi</item>
-        <item>Pemulihan lebih boleh dipercayai apabila folder sandaran pendua wujud dalam Drive</item>
-        <item>Sandaran Drive lebih kecil, tanpa kehilangan kualiti tambahan</item>
+        <item>Tandatangan dokumen dengan jari — lukis tandatangan dan letak pada mana-mana halaman</item>
+        <item>Kongsi PDF dengan kata laluan (penyulitan AES)</item>
+        <item>Gabung beberapa dokumen menjadi satu, atau salin halaman terpilih ke dokumen baharu</item>
+        <item>Imbas kod QR dan kod bar, dengan tindakan satu ketikan untuk pautan, e-mel, nombor telefon dan Wi-Fi</item>
+        <item>Salin teks yang dikenali daripada imbasan, atau kongsi sebagai fail .txt atau Word</item>
+        <item>Dapatkan cadangan nama daripada teks imbasan sejurus selepas mengimbas</item>
+        <item>Eksport kad perniagaan sebagai vCard untuk Kenalan dan CRM</item>
     </string-array>
     <string name="recognized_text">Teks yang dikenali</string>
     <string name="recognized_text_empty">Tiada teks dikenali dalam dokumen ini.</string>
