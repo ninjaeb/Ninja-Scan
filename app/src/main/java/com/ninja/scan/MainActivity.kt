@@ -2,6 +2,7 @@ package com.ninja.scan
 
 import android.content.Context
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -185,7 +186,12 @@ class MainActivity : ComponentActivity() {
                         if (event is ScanEvent.DriveBackupEnabled && scans.isEmpty()) {
                             showRestoreOffer = true
                         }
+                        if (event is ScanEvent.Working) {
+                            Toast.makeText(this@MainActivity, R.string.working, Toast.LENGTH_SHORT).show()
+                            return@collect
+                        }
                         val message = when (event) {
+                            ScanEvent.Working -> return@collect
                             is ScanEvent.Saved ->
                                 getString(R.string.scan_saved, event.readableSize)
                             is ScanEvent.Error ->
@@ -406,6 +412,7 @@ class MainActivity : ComponentActivity() {
                     onDeleteTag = viewModel::deleteDocumentTag,
                     onDelete = viewModel::delete,
                     onDeleteScans = viewModel::deleteScans,
+                    onMergeScans = { viewModel.mergeScans(it, application as DocScannerApp) },
                 )
 
                 if (showRestoreOffer) {

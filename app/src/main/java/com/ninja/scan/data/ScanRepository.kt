@@ -11,6 +11,7 @@ import android.os.Environment
 import android.provider.MediaStore
 import android.util.Log
 import androidx.core.content.ContextCompat
+import com.ninja.scan.R
 import com.ninja.scan.drive.BackupCrypto
 import com.ninja.scan.drive.DriveBackup
 import com.ninja.scan.drive.DriveFile
@@ -18,9 +19,12 @@ import com.ninja.scan.drive.DriveManifest
 import com.ninja.scan.drive.DriveRestClient
 import com.ninja.scan.util.CardParser
 import com.ninja.scan.util.EditPage
+import com.ninja.scan.util.DocxWriter
 import com.ninja.scan.util.ImageOptimizer
 import com.ninja.scan.util.OcrLayout
+import com.ninja.scan.util.PageRanges
 import com.ninja.scan.util.PdfEditor
+import com.ninja.scan.util.VcardWriter
 import com.ninja.scan.util.XlsxWriter
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
@@ -50,6 +54,7 @@ class ScanRepository(
         const val OCR_RENDER_DIMENSION_PX = 1600
         const val ORIGINAL_MAX_DIMENSION_PX = 4096
         const val ORIGINAL_JPEG_QUALITY = 92
+        const val SIGNED_PAGE_DIMENSION_PX = 2480
         val CARD_COLUMNS = listOf(
             "Name", "Company", "Job Title", "Phone", "Email", "Website",
             "Address", "Notes", "Tags",
@@ -609,6 +614,38 @@ class ScanRepository(
         target
     }
 
+    /**
+     * Builds an AES-128 password-protected copy of the scan (watermarked if
+     * set) for sharing. Pages are re-rendered from the stored PDF, so this
+     * works for scanned, imported and edited documents alike.
+     */
+    suspend fun preparePasswordProtectedPdf(scan: ScanDocument, password: String): File =
+        withContext(Dispatchers.IO) {
+            val source = File(scan.pdfPath)
+            val target = File(shareDir, "${pdfShareBaseName(scan)}-protected.pdf")
+            val pages = List(PdfEditor.pageCount(source)) { EditPage.FromPdf(it) }
+            check(
+                PdfEditor.rebuildPdf(
+                    context, source, pages, scan.watermark, target, scan.isIdCard, password,
+                ) > 0
+            ) { "Could not prepare the document" }
+            target
+        }
+
+    /** Writes the scan's recognized (OCR) text to a named .txt file for sharing. */
+    suspend fun prepareTextFile(scan: ScanDocument): File = withContext(Dispatchers.IO) {
+        val target = File(shareDir, "${shareBaseName(scan)}.txt")
+        target.writeText(scan.ocrText.trim(), Charsets.UTF_8)
+        target
+    }
+
+    /** Writes the scan's recognized (OCR) text to a named Word (.docx) file for sharing. */
+    suspend fun prepareDocx(scan: ScanDocument): File = withContext(Dispatchers.IO) {
+        val target = File(shareDir, "${shareBaseName(scan)}.docx")
+        target.outputStream().use { DocxWriter.write(it, scan.title, scan.ocrText.trim()) }
+        target
+    }
+
     /** Renders the scan's pages (watermarked if set) as shareable JPEGs. */
     suspend fun preparePageImages(scan: ScanDocument): List<File> =
         withContext(Dispatchers.IO) {
@@ -817,6 +854,28 @@ class ScanRepository(
                 val tagsByCard = getCardTagsByCard()
                 context.contentResolver.openOutputStream(destination)?.use { output ->
                     XlsxWriter.write(output, "Contacts", CARD_COLUMNS, cards.map { cardRow(it, tagsByCard) })
+                } != null
+            }.getOrDefault(false)
+        }
+
+    /**
+     * Writes cards as a vCard (.vcf) file to a SAF destination. vCard imports
+     * into phone Contacts, Google Contacts, Outlook and most CRMs.
+     */
+    suspend fun exportCardsVcf(cards: List<BusinessCard>, destination: Uri): Boolean =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val tagsByCard = getCardTagsByCard()
+                val contacts = cards.map { card ->
+                    VcardWriter.Contact(
+                        name = card.name, company = card.company, jobTitle = card.jobTitle,
+                        phone = card.phone, email = card.email, website = card.website,
+                        address = card.address, notes = card.notes,
+                        tags = tagsByCard[card.id].orEmpty().map { it.title },
+                    )
+                }
+                context.contentResolver.openOutputStream(destination)?.use { output ->
+                    output.write(VcardWriter.build(contacts).toByteArray(Charsets.UTF_8))
                 } != null
             }.getOrDefault(false)
         }
@@ -1124,6 +1183,155 @@ class ScanRepository(
         val saved = scan.copy(id = dao.insert(scan))
         enqueueBackupIfEnabled()
         saved
+    }
+
+    /**
+     * Flattens [signature] onto one page of [scan] (permanently — it becomes
+     * part of the page image) and rebuilds the PDF through the normal
+     * page-edit path, so thumbnails, OCR, originals and Drive backup stay in
+     * step. ID-card scans are rejected: their one PDF page is a composite of
+     * separately stored front/back originals.
+     */
+    suspend fun applySignature(
+        scan: ScanDocument,
+        pageIndex: Int,
+        signature: Bitmap,
+        centerX: Float,
+        centerY: Float,
+        widthFraction: Float,
+    ): ScanDocument = withContext(Dispatchers.IO) {
+        require(!scan.isIdCard) { "ID card scans can't be signed" }
+        val source = File(scan.pdfPath)
+        val pageCount = PdfEditor.pageCount(source)
+        require(pageIndex in 0 until pageCount) { "Page not found" }
+
+        val rendered = PdfEditor.renderPageFromFile(source, pageIndex, SIGNED_PAGE_DIMENSION_PX, 0)
+            ?: error("Could not read the page")
+        val page = if (rendered.isMutable) {
+            rendered
+        } else {
+            rendered.copy(Bitmap.Config.ARGB_8888, true).also { rendered.recycle() }
+        }
+        PdfEditor.drawSignature(page, signature, centerX, centerY, widthFraction)
+
+        val stamped = File(context.cacheDir, "signed_${System.currentTimeMillis()}.jpg")
+        try {
+            FileOutputStream(stamped).use {
+                page.compress(Bitmap.CompressFormat.JPEG, ORIGINAL_JPEG_QUALITY, it)
+            }
+            page.recycle()
+            val pages = List(pageCount) { index ->
+                if (index == pageIndex) EditPage.FromImage(Uri.fromFile(stamped)) else EditPage.FromPdf(index)
+            }
+            applyPageEdits(scan.id, pages, scan.watermark)
+        } finally {
+            stamped.delete()
+        }
+    }
+
+    /**
+     * Combines several documents (in the given order) into one new document;
+     * the originals are left untouched. Recognized text is concatenated
+     * rather than re-run, and full-resolution originals are carried over so
+     * later page edits keep their quality.
+     */
+    suspend fun mergeScans(scans: List<ScanDocument>): ScanDocument = withContext(Dispatchers.IO) {
+        require(scans.size >= 2) { "Pick at least two documents to merge" }
+        val timestamp = System.currentTimeMillis()
+        val baseName = "merge_$timestamp"
+        val pdfFile = File(scansDir, "$baseName.pdf")
+        val pageCount = PdfEditor.mergePdfs(scans.map { File(it.pdfPath) }, pdfFile)
+        check(pageCount > 0) { "Could not merge the selected documents" }
+
+        val originals = scans.flatMap { scan ->
+            List(PdfEditor.pageCount(File(scan.pdfPath))) { index ->
+                scan.originalsDir?.let { File(it, pageFileName(index)) }?.takeIf { it.exists() }
+            }
+        }
+        val thumbFile = File(scansDir, "$baseName.thumb.jpg")
+        val hasThumb = PdfEditor.writeThumbnail(pdfFile, thumbFile)
+
+        // A watermark survives only when every source agreed on it; otherwise
+        // there is no single right one, so the merged document starts clean.
+        val sharedWatermark = scans.map { it.watermark?.takeIf(String::isNotBlank) }
+            .distinct().singleOrNull()
+        val merged = ScanDocument(
+            title = context.getString(R.string.merged_title, scans.first().title, scans.size - 1),
+            createdAt = timestamp,
+            pageCount = pageCount,
+            pdfPath = pdfFile.absolutePath,
+            thumbnailPath = if (hasThumb) thumbFile.absolutePath else null,
+            sizeBytes = pdfFile.length(),
+            ocrText = scans.map { it.ocrText.trim() }.filter { it.isNotEmpty() }.joinToString("\n\n"),
+            watermark = sharedWatermark,
+            originalsDir = copyOriginals(baseName, originals),
+            isIdCard = scans.all { it.isIdCard },
+        )
+        val saved = merged.copy(id = dao.insert(merged))
+        enqueueBackupIfEnabled()
+        saved
+    }
+
+    /**
+     * Copies the chosen pages of [scan] (0-based [pageIndices], in page
+     * order) into a new document; the source keeps all of its pages.
+     */
+    suspend fun extractPages(scan: ScanDocument, pageIndices: List<Int>): ScanDocument =
+        withContext(Dispatchers.IO) {
+            val indices = pageIndices.distinct().sorted()
+            require(indices.isNotEmpty()) { "No pages selected" }
+            val timestamp = System.currentTimeMillis()
+            val baseName = "split_$timestamp"
+            val source = File(scan.pdfPath)
+            val pdfFile = File(scansDir, "$baseName.pdf")
+            val pageCount = PdfEditor.rebuildPdf(
+                context, source, indices.map { EditPage.FromPdf(it) }, null, pdfFile, scan.isIdCard,
+            )
+            check(pageCount > 0) { "Could not extract the selected pages" }
+
+            val originals = indices.map { index ->
+                scan.originalsDir?.let { File(it, pageFileName(index)) }?.takeIf { it.exists() }
+            }
+            val thumbFile = File(scansDir, "$baseName.thumb.jpg")
+            val hasThumb = PdfEditor.writeThumbnail(pdfFile, thumbFile)
+            val part = ScanDocument(
+                title = context.getString(R.string.split_title, scan.title, PageRanges.format(indices)),
+                createdAt = timestamp,
+                pageCount = pageCount,
+                pdfPath = pdfFile.absolutePath,
+                thumbnailPath = if (hasThumb) thumbFile.absolutePath else null,
+                sizeBytes = pdfFile.length(),
+                ocrText = recognizeTextFromPdf(pdfFile),
+                watermark = scan.watermark,
+                originalsDir = copyOriginals(baseName, originals),
+                isIdCard = scan.isIdCard,
+            )
+            val saved = part.copy(id = dao.insert(part))
+            enqueueBackupIfEnabled()
+            saved
+        }
+
+    /**
+     * Writes the given per-page original JPEGs (null = not available) into a
+     * fresh originals directory under their new page numbers. Returns its
+     * path, or null (leaving nothing behind) when no original could be copied.
+     */
+    private fun copyOriginals(baseName: String, sources: List<File?>): String? {
+        val dir = File(scansDir, "originals/$baseName").apply { mkdirs() }
+        var copied = 0
+        sources.forEachIndexed { index, file ->
+            if (file != null) {
+                runCatching {
+                    file.copyTo(File(dir, pageFileName(index)), overwrite = true)
+                    copied++
+                }
+            }
+        }
+        if (copied == 0) {
+            dir.deleteRecursively()
+            return null
+        }
+        return dir.absolutePath
     }
 
     /** Reads the display name of a content [uri] (e.g. the original file name), if available. */

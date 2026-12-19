@@ -471,6 +471,17 @@ private fun CardsScreen(
         }
     }
 
+    val vcfLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/x-vcard")
+    ) { destination ->
+        if (destination != null) scope.launch {
+            val ok = app.repository.exportCardsVcf(cards, destination)
+            snackbarHostState.showSnackbar(
+                context.getString(if (ok) R.string.exported_contacts else R.string.export_failed)
+            )
+        }
+    }
+
     val launchCardScanner: () -> Unit = {
         GmsDocumentScanning.getClient(cardScannerOptions)
             .getStartScanIntent(context as ComponentActivity)
@@ -588,6 +599,13 @@ private fun CardsScreen(
                                     onClick = {
                                         exportMenuOpen = false
                                         xlsxLauncher.launch("ninja-scan-contacts.xlsx")
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.export_vcard)) },
+                                    onClick = {
+                                        exportMenuOpen = false
+                                        vcfLauncher.launch("ninja-scan-contacts.vcf")
                                     },
                                 )
                             }
