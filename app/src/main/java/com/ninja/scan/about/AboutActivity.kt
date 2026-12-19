@@ -28,11 +28,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Chat
-import androidx.compose.material.icons.filled.ContactPage
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Feedback
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -41,8 +40,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
@@ -67,21 +64,26 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.ninja.scan.MainActivity
 import com.ninja.scan.R
+import com.ninja.scan.ui.centeredContentPadding
 import com.ninja.scan.cards.CardsActivity
 import com.ninja.scan.security.AppLock
 import com.ninja.scan.ui.ActionGreen
+import com.ninja.scan.ui.EditAmber
 import com.ninja.scan.ui.SheetAction
 import com.ninja.scan.ui.ShareBlue
 import com.ninja.scan.ui.ThemeToggleButton
 import com.ninja.scan.ui.WhatsAppGreen
-import com.ninja.scan.ui.brandedNavigationItemColors
 import com.ninja.scan.ui.theme.DocScannerTheme
 import com.ninja.scan.ui.theme.LocalePrefs
 import com.ninja.scan.ui.theme.ThemePrefs
+import com.ninja.scan.ui.MainDestination
+import com.ninja.scan.ui.MainNavScaffold
+import com.ninja.scan.util.ReviewPrompt
 import kotlin.math.abs
 
 private const val WEBSITE_URL = "https://gotka.com/ninja-scan"
 private const val COMMUNITY_URL = "https://chat.whatsapp.com/IcN8xKtmPmF2Icz9wNstYt?s=cl&p=a&mlu=4"
+private const val FEEDBACK_URL = "https://gotka.com/ninja-scan/feedback/"
 
 /** Short app intro, ways to share Ninja Scan or join the community, and a changelog. */
 class AboutActivity : ComponentActivity() {
@@ -183,7 +185,11 @@ private fun AboutScreen(
     val context = LocalContext.current
     var showLanguageDialog by remember { mutableStateOf(false) }
 
-    Scaffold(
+    MainNavScaffold(
+        selected = MainDestination.About,
+        onOpenDocuments = onOpenDocuments,
+        onOpenCards = onOpenCards,
+        onOpenAbout = {},
         // A horizontal swipe goes back to Documents/Cards, matching the same
         // gesture already wired between those two screens.
         modifier = Modifier.pointerInput(onBack) {
@@ -215,37 +221,13 @@ private fun AboutScreen(
                 },
             )
         },
-        bottomBar = {
-            NavigationBar {
-                NavigationBarItem(
-                    selected = false,
-                    onClick = onOpenDocuments,
-                    icon = { Icon(Icons.Filled.Description, contentDescription = null) },
-                    label = { Text(stringResource(R.string.nav_documents)) },
-                    colors = brandedNavigationItemColors(),
-                )
-                NavigationBarItem(
-                    selected = false,
-                    onClick = onOpenCards,
-                    icon = { Icon(Icons.Filled.ContactPage, contentDescription = null) },
-                    label = { Text(stringResource(R.string.nav_cards)) },
-                    colors = brandedNavigationItemColors(),
-                )
-                NavigationBarItem(
-                    selected = true,
-                    onClick = {},
-                    icon = { Icon(Icons.Filled.Info, contentDescription = null) },
-                    label = { Text(stringResource(R.string.nav_about)) },
-                    colors = brandedNavigationItemColors(),
-                )
-            }
-        },
     ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = centeredContentPadding()),
         ) {
             Column(
                 modifier = Modifier
@@ -317,11 +299,25 @@ private fun AboutScreen(
                 },
             )
             SheetAction(
+                Icons.Filled.Star,
+                stringResource(R.string.rate_app),
+                iconTint = EditAmber,
+                onClick = { ReviewPrompt.openStoreListing(context) },
+            )
+            SheetAction(
                 Icons.Filled.Chat,
                 stringResource(R.string.join_community),
                 iconTint = WhatsAppGreen,
                 onClick = {
                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(COMMUNITY_URL)))
+                },
+            )
+            SheetAction(
+                Icons.Filled.Feedback,
+                stringResource(R.string.send_feedback),
+                iconTint = EditAmber,
+                onClick = {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(FEEDBACK_URL)))
                 },
             )
             SheetAction(

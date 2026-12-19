@@ -1,3 +1,45 @@
+# Release notes — versionCode 20 (versionName 2.0)
+
+Covers every change since versionCode 19 (`9068556`).
+
+## Play Store "What's new" (292 characters, limit 500)
+
+```
+New: sign documents with your finger, share a PDF with a password, merge documents, copy pages into a new one, and scan QR codes and barcodes. Copy or share a scan's text as .txt or Word, get automatic name suggestions after scanning, and export business cards as vCard for Contacts and CRMs.
+```
+
+## Full changelog
+
+### New features
+- **Sign documents**: draw a signature with your finger, then drag and pinch
+  it into place on any page. It is flattened into the page and the PDF is
+  rebuilt, so thumbnails, search text and Drive backup stay in step. Not
+  available for ID-card scans.
+- **Share with a password**: shares an AES-256 encrypted copy of a PDF (PDF 2.0
+  security handler) that needs a password to open (4-32 printable-ASCII
+  characters). A forgotten password cannot be recovered. Readers older than
+  Adobe Acrobat X (2010) cannot open AES-256 files; current PDF readers and
+  browsers can.
+- **Merge documents**: long-press to select two or more documents and merge
+  them, in the order tapped, into a new document. The originals are untouched.
+- **Copy pages to a new document**: select pages in the viewer and split them
+  into a new document; the source keeps all its pages.
+- **QR code and barcode scanning**: from the Add sheet, using Google's code
+  scanner (no camera permission). Links, email addresses, phone numbers and
+  Wi-Fi codes get one-tap actions.
+- **Recognized text**: view a scan's OCR text, copy it, or share it as a
+  `.txt` or Word (`.docx`) file.
+- **Suggested names**: the name dialog after a scan proposes a title from the
+  scanned text, e.g. "Invoice – Shopee – 18 Dec 2026".
+- **vCard export**: business cards can be exported as `.vcf`, which phone
+  Contacts, Google Contacts, Outlook and most CRMs import.
+
+### Notes for testers
+- New dependency: Google code scanner (`play-services-code-scanner` 16.1.0).
+- Chinese and Malay strings for these features are not native-reviewed.
+
+---
+
 # Release notes — versionCode 13 (versionName 1.5)
 
 Covers every change since the versionCode 11 bump (`740f1c0`).

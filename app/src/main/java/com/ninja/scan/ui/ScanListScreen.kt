@@ -1,5 +1,6 @@
 package com.ninja.scan.ui
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -17,24 +18,25 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CallMerge
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.ContactPage
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Label
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
@@ -53,8 +55,6 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -86,6 +86,9 @@ import coil.compose.AsyncImage
 import com.ninja.scan.R
 import com.ninja.scan.data.DocumentTag
 import com.ninja.scan.data.ScanDocument
+import com.ninja.scan.util.QrContent
+import com.ninja.scan.util.SmartNamer
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import com.ninja.scan.drive.DriveBackup
 import android.text.format.DateUtils
 import android.text.format.Formatter
@@ -140,6 +143,7 @@ fun ScanListScreen(
     onDeleteTag: (Long) -> Unit,
     onDelete: (ScanDocument) -> Unit,
     onDeleteScans: (List<ScanDocument>) -> Unit,
+    onMergeScans: (List<ScanDocument>) -> Unit,
     onRestoreFromDrive: () -> Unit,
     onBackupNowDrive: () -> Unit,
 ) {
@@ -175,6 +179,7 @@ fun ScanListScreen(
     BackHandler(enabled = selectionActive) { selectedIds.clear() }
 
     var showAddSheet by remember { mutableStateOf(false) }
+    var qrResult by remember { mutableStateOf<QrContent?>(null) }
 
     val context = LocalContext.current
     var viewingRecoveryKey by remember { mutableStateOf(false) }
@@ -182,7 +187,11 @@ fun ScanListScreen(
         mutableStateOf(!HintPrefs.isDismissed(context, HINT_KEY_DOCUMENTS))
     }
 
-    Scaffold(
+    MainNavScaffold(
+        selected = MainDestination.Documents,
+        onOpenDocuments = {},
+        onOpenCards = onOpenCards,
+        onOpenAbout = onOpenAbout,
         // A horizontal swipe in either direction jumps to Cards, matching the
         // "Cards" bottom-nav tab one screen over. Consumed only past a
         // deliberate threshold so it can't misfire from small drags/taps.
@@ -210,6 +219,22 @@ fun ScanListScreen(
                         }
                     },
                     actions = {
+                        // Needs two or more documents; merged in the order they were tapped.
+                        if (selectedIds.size >= 2) {
+                            IconButton(
+                                onClick = {
+                                    val picked = selectedIds.mapNotNull { id -> scans.find { it.id == id } }
+                                    selectedIds.clear()
+                                    onMergeScans(picked)
+                                },
+                            ) {
+                                Icon(
+                                    Icons.Filled.CallMerge,
+                                    contentDescription = stringResource(R.string.merge_documents),
+                                    tint = ActionGreen,
+                                )
+                            }
+                        }
                         IconButton(
                             onClick = {
                                 multiSharingScans = scans.filter { it.id in selectedIds }
@@ -255,31 +280,6 @@ fun ScanListScreen(
             }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        bottomBar = {
-            NavigationBar {
-                NavigationBarItem(
-                    selected = true,
-                    onClick = {},
-                    icon = { Icon(Icons.Filled.Description, contentDescription = null) },
-                    label = { Text(stringResource(R.string.nav_documents)) },
-                    colors = brandedNavigationItemColors(),
-                )
-                NavigationBarItem(
-                    selected = false,
-                    onClick = onOpenCards,
-                    icon = { Icon(Icons.Filled.ContactPage, contentDescription = null) },
-                    label = { Text(stringResource(R.string.nav_cards)) },
-                    colors = brandedNavigationItemColors(),
-                )
-                NavigationBarItem(
-                    selected = false,
-                    onClick = onOpenAbout,
-                    icon = { Icon(Icons.Filled.Info, contentDescription = null) },
-                    label = { Text(stringResource(R.string.nav_about)) },
-                    colors = brandedNavigationItemColors(),
-                )
-            }
-        },
         floatingActionButton = {
             // One entry point for every way to add to the library — scanning
             // (document/card/ID) or importing an existing PDF/images —
@@ -392,7 +392,10 @@ fun ScanListScreen(
                     }
                 }
                 scans.isEmpty() -> EmptyLibrary()
-                else -> LazyColumn(
+                else -> LazyVerticalGrid(
+                    // One column on phones; as many ~340dp columns as fit on
+                    // tablets and unfolded foldables.
+                    columns = if (isWideLayout()) GridCells.Adaptive(340.dp) else GridCells.Fixed(1),
                     modifier = Modifier.fillMaxSize(),
                     // Bottom padding must clear the single FAB (56dp) plus
                     // Scaffold's own margin around it, or the last row hides
@@ -401,6 +404,7 @@ fun ScanListScreen(
                         start = 16.dp, end = 16.dp, top = 8.dp, bottom = 104.dp
                     ),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     items(scans, key = { it.id }) { scan ->
                         ScanRow(
@@ -571,8 +575,22 @@ fun ScanListScreen(
             onScanIdCard = { showAddSheet = false; onScanIdCardClick() },
             onImportPdf = { showAddSheet = false; onImportPdfClick() },
             onImportImages = { showAddSheet = false; onImportImagesClick() },
+            onScanQr = {
+                showAddSheet = false
+                // Google's code scanner needs no camera permission and shows
+                // its own UI; cancelling it just returns here.
+                GmsBarcodeScanning.getClient(context).startScan()
+                    .addOnSuccessListener { barcode ->
+                        barcode.rawValue?.let { qrResult = QrContent.classify(it) }
+                    }
+                    .addOnFailureListener {
+                        Toast.makeText(context, R.string.qr_scan_failed, Toast.LENGTH_SHORT).show()
+                    }
+            },
         )
     }
+
+    qrResult?.let { QrResultDialog(content = it, onDismiss = { qrResult = null }) }
 
     if (viewingRecoveryKey) {
         DriveBackup.currentRecoveryKey(context)?.let { code ->
@@ -591,8 +609,18 @@ private fun SaveDetailsDialog(
     onDismiss: () -> Unit,
     onRequestCreateTag: () -> Unit,
 ) {
+    // Suggest a name from the scanned text ("Invoice – Shopee – 18 Dec 2026");
+    // falls back to the generic timestamped name when nothing readable is found.
+    val suggestedTitle = remember(scan.id) {
+        SmartNamer.suggest(
+            scan.ocrText,
+            java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.getDefault())
+                .format(java.util.Date(scan.createdAt)),
+        )
+    }
+    val initialTitle = suggestedTitle ?: scan.title
     var titleField by remember(scan.id) {
-        mutableStateOf(TextFieldValue(scan.title, selection = TextRange(0, scan.title.length)))
+        mutableStateOf(TextFieldValue(initialTitle, selection = TextRange(0, initialTitle.length)))
     }
     // A freshly saved scan starts with no tags, so this only ever grows.
     var selectedTagIds by remember(scan.id) { mutableStateOf<Set<Long>>(emptySet()) }
@@ -611,6 +639,14 @@ private fun SaveDetailsDialog(
                     modifier = Modifier.focusRequester(nameFocusRequester),
                 )
                 LaunchedEffect(Unit) { nameFocusRequester.requestFocus() }
+                if (suggestedTitle != null) {
+                    Text(
+                        stringResource(R.string.title_suggested_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
                 Text(
                     stringResource(R.string.save_details_tags),
                     style = MaterialTheme.typography.labelLarge,

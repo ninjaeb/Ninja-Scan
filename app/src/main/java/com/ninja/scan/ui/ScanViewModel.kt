@@ -25,6 +25,8 @@ import kotlinx.coroutines.launch
 sealed interface ScanEvent {
     data class Saved(val readableSize: String) : ScanEvent
     data class Error(val message: String) : ScanEvent
+    /** A long operation (merge/split) just started; shown as a brief toast, not a queued snackbar. */
+    data object Working : ScanEvent
     data object Exported : ScanEvent
     data object ExportFailed : ScanEvent
     data object DriveBackupEnabled : ScanEvent
@@ -162,6 +164,22 @@ class ScanViewModel(private val repository: ScanRepository) : ViewModel() {
         if (uris.isEmpty()) return
         viewModelScope.launch {
             runCatching { repository.saveImportedImages(uris) }
+                .onSuccess { scan ->
+                    _events.emit(
+                        ScanEvent.Saved(Formatter.formatShortFileSize(app, scan.sizeBytes))
+                    )
+                    _justSaved.value = scan
+                }
+                .onFailure { _events.emit(ScanEvent.Error(it.message ?: "unknown error")) }
+        }
+    }
+
+    /** Merges the selected documents into a new one and offers to name it. */
+    fun mergeScans(scans: List<ScanDocument>, app: DocScannerApp) {
+        if (scans.size < 2) return
+        viewModelScope.launch {
+            _events.emit(ScanEvent.Working)
+            runCatching { repository.mergeScans(scans) }
                 .onSuccess { scan ->
                     _events.emit(
                         ScanEvent.Saved(Formatter.formatShortFileSize(app, scan.sizeBytes))

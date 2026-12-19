@@ -80,7 +80,8 @@ object PdfEditor {
      * images), applying per-page rotation and an optional diagonal text
      * [watermark] across every page. [isIdCard] targets the watermark at the
      * front/back card regions instead of the whole page — see [applyWatermark].
-     * Returns the number of pages written.
+     * A non-empty [password] encrypts the output (AES-256) so it can only be
+     * opened with that password. Returns the number of pages written.
      */
     fun rebuildPdf(
         context: Context,
@@ -89,8 +90,9 @@ object PdfEditor {
         watermark: String?,
         target: File,
         isIdCard: Boolean = false,
+        password: String? = null,
     ): Int {
-        val writer = JpegPdfWriter(target)
+        val writer = JpegPdfWriter(target, password)
         openRenderer(sourcePdf).use { renderer ->
             for (spec in pages) {
                 val source = when (spec) {
@@ -112,6 +114,53 @@ object PdfEditor {
                 }
                 writer.addPage(ImageOptimizer.toJpeg(bitmap), bitmap.width, bitmap.height)
                 bitmap.recycle()
+            }
+        }
+        return writer.finish()
+    }
+
+    /**
+     * Draws [signature] (a transparent-background bitmap) onto the mutable
+     * [page] at the position described by [centerX]/[centerY]/[widthFraction]
+     * — the same [SignatureLayout] the sign dialog's preview uses.
+     */
+    fun drawSignature(
+        page: Bitmap,
+        signature: Bitmap,
+        centerX: Float,
+        centerY: Float,
+        widthFraction: Float,
+    ) {
+        val box = SignatureLayout.box(
+            centerX, centerY, widthFraction,
+            signatureAspect = signature.width.toFloat() / signature.height,
+            pageAspect = page.width.toFloat() / page.height,
+        )
+        val dst = android.graphics.RectF(
+            box.left * page.width,
+            box.top * page.height,
+            (box.left + box.width) * page.width,
+            (box.top + box.height) * page.height,
+        )
+        Canvas(page).drawBitmap(
+            signature, null, dst, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG),
+        )
+    }
+
+    /**
+     * Concatenates every page of [sources], in order, into one new PDF at
+     * [target] (each page re-rendered and re-encoded like [rebuildPdf]).
+     * Returns the number of pages written.
+     */
+    fun mergePdfs(sources: List<File>, target: File): Int {
+        val writer = JpegPdfWriter(target)
+        for (source in sources) {
+            openRenderer(source).use { renderer ->
+                for (index in 0 until renderer.pageCount) {
+                    val bitmap = renderPage(renderer, index, MAX_PAGE_DIMENSION_PX) ?: continue
+                    writer.addPage(ImageOptimizer.toJpeg(bitmap), bitmap.width, bitmap.height)
+                    bitmap.recycle()
+                }
             }
         }
         return writer.finish()

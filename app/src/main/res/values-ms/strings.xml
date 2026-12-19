@@ -109,6 +109,7 @@
     <string name="hint_long_press_pages">Tekan lama halaman untuk memilih berbilang bagi eksport atau pemadaman, atau bahagian depan dan belakang kad untuk digabungkan menjadi kad pengenalan</string>
     <string name="field_address">Alamat</string>
     <string name="save_details_title">Imbasan disimpan — namakannya?</string>
+    <string name="title_suggested_hint">Dicadangkan daripada teks dalam imbasan anda</string>
     <string name="search_cards_hint">Cari kenalan</string>
     <string name="no_card_results">Tiada kenalan sepadan dengan carian anda</string>
     <string name="field_notes">Nota</string>
@@ -119,7 +120,9 @@
     <string name="about_intro">Ninja Scan mengubah telefon anda menjadi pengimbas dokumen yang pantas dan percuma. Tangkap dokumen, kad pengenalan dan kad perniagaan, kemudian kongsi, cetak, atau sandarkan semuanya ke Google Drive — tiada iklan, tiada tera air, tiada langganan.</string>
     <string name="share_app">Kongsi Ninja Scan</string>
     <string name="share_app_message">Imbas dokumen dan kad perniagaan secara percuma dengan Ninja Scan — tiada iklan, tiada tera air, tiada langganan.\n\nDapatkan di Google Play: https://play.google.com/store/apps/details?id=com.ninja.scan\nLaman web: https://gotka.com/ninja-scan\nSertai komuniti WhatsApp kami: https://chat.whatsapp.com/IcN8xKtmPmF2Icz9wNstYt?s=cl&amp;p=a&amp;mlu=4</string>
+    <string name="rate_app">Nilaikan Ninja Scan di Google Play</string>
     <string name="join_community">Sertai komuniti WhatsApp kami</string>
+    <string name="send_feedback">Hantar maklum balas</string>
     <string name="visit_website">Lawati laman web kami</string>
     <string name="whats_new">Apa yang baharu</string>
     <string name="save_details_tags">Tag</string>
@@ -170,11 +173,54 @@
     <string name="language_dialog_title">Pilih bahasa</string>
     <string name="language_system_default">Lalai sistem</string>
     <string-array name="changelog_items">
-        <item>Dokumen kini menggunakan tag dan bukan folder, sama seperti Kad Perniagaan</item>
-        <item>Menggabungkan bahagian depan dan belakang kad kini menambahkannya sebagai halaman baharu dalam dokumen yang sama</item>
-        <item>Padam hanya halaman yang anda pilih di dalam dokumen</item>
-        <item>Membaiki pemulihan Drive yang tidak berfungsi dengan betul selepas memasang semula aplikasi</item>
-        <item>Pemulihan lebih boleh dipercayai apabila folder sandaran pendua wujud dalam Drive</item>
-        <item>Sandaran Drive lebih kecil, tanpa kehilangan kualiti tambahan</item>
+        <item>Tandatangan dokumen dengan jari — lukis tandatangan dan letak pada mana-mana halaman</item>
+        <item>Kongsi PDF dengan kata laluan (penyulitan AES)</item>
+        <item>Gabung beberapa dokumen menjadi satu, atau salin halaman terpilih ke dokumen baharu</item>
+        <item>Imbas kod QR dan kod bar, dengan tindakan satu ketikan untuk pautan, e-mel, nombor telefon dan Wi-Fi</item>
+        <item>Salin teks yang dikenali daripada imbasan, atau kongsi sebagai fail .txt atau Word</item>
+        <item>Dapatkan cadangan nama daripada teks imbasan sejurus selepas mengimbas</item>
+        <item>Eksport kad perniagaan sebagai vCard untuk Kenalan dan CRM</item>
     </string-array>
+    <string name="recognized_text">Teks yang dikenali</string>
+    <string name="recognized_text_empty">Tiada teks dikenali dalam dokumen ini.</string>
+    <string name="text_copied">Teks disalin</string>
+    <string name="copy_text">Salin teks</string>
+    <string name="share_as_txt">Kongsi sebagai .txt</string>
+    <string name="share_as_word">Kongsi sebagai Word (.docx)</string>
+    <string name="close">Tutup</string>
+    <string name="more_options">Lagi pilihan</string>
+    <string name="export_vcard">Eksport sebagai vCard (Kenalan / CRM)</string>
+    <string name="scan_qr">Imbas kod QR / kod bar</string>
+    <string name="qr_result_title">Kod yang diimbas</string>
+    <string name="qr_open_link">Buka pautan</string>
+    <string name="qr_send_email">Hantar e-mel</string>
+    <string name="qr_call">Panggil</string>
+    <string name="qr_copy_password">Salin kata laluan</string>
+    <string name="qr_wifi_name">Rangkaian Wi-Fi: %1$s</string>
+    <string name="qr_wifi_password">Kata laluan: %1$s</string>
+    <string name="qr_wifi_open">Rangkaian terbuka (tiada kata laluan)</string>
+    <string name="qr_scan_failed">Tidak dapat mengimbas kod</string>
+    <string name="qr_no_app">Tiada aplikasi yang boleh membuka ini</string>
+    <string name="protect_pdf">Kongsi dengan kata laluan</string>
+    <string name="protect_pdf_hint">Berkongsi salinan yang disulitkan (AES-256). Sesiapa yang membukanya memerlukan kata laluan ini. Ninja Scan tidak dapat memulihkan kata laluan yang terlupa.</string>
+    <string name="password">Kata laluan</string>
+    <string name="confirm_password">Sahkan kata laluan</string>
+    <string name="password_too_short">Gunakan sekurang-kurangnya 4 aksara</string>
+    <string name="password_chars">Gunakan huruf, nombor dan simbol papan kekunci standard sahaja</string>
+    <string name="password_mismatch">Kata laluan tidak sepadan</string>
+    <string name="merge_documents">Gabung menjadi satu dokumen (ikut susunan pilihan)</string>
+    <string name="merged_title">%1$s + %2$d lagi</string>
+    <string name="split_pages">Salin halaman ke dokumen baharu</string>
+    <string name="split_title">%1$s (halaman %2$s)</string>
+    <string name="split_created">“%1$s” dicipta</string>
+    <string name="working">Sedang diproses…</string>
+    <string name="sign_document">Tandatangan dokumen</string>
+    <string name="sign_draw_title">Lukis tandatangan anda</string>
+    <string name="sign_draw_hint">Tandatangan dengan jari anda di dalam kotak</string>
+    <string name="sign_next">Seterusnya</string>
+    <string name="sign_redraw">Lukis semula</string>
+    <string name="sign_apply">Tandatangan</string>
+    <string name="sign_page">Halaman %1$d daripada %2$d</string>
+    <string name="sign_place_hint">Seret untuk alih, cubit untuk ubah saiz</string>
+    <string name="sign_added">Tandatangan ditambah</string>
 </resources>
