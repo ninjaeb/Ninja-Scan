@@ -48,6 +48,21 @@ Dropbox, or any other cloud provider.
   and the share sheet includes a promotional caption. Long-press a
   document in the library to select several at once and share or
   delete them together in one action.
+- **Recognized text** — the viewer's overflow menu shows a document's OCR
+  text so you can copy it or share it as a `.txt` or Word (`.docx`) file.
+- **Sign a document** — draw a signature with your finger, drag and pinch it
+  into place on any page, and it is flattened into the PDF. (Not available for
+  ID-card scans, whose one page is a composite of separately stored originals.)
+- **Share with a password** — shares an AES-128 encrypted copy of the PDF that
+  needs a password to open (printable-ASCII passwords, for compatibility with
+  every PDF reader). Ninja Scan cannot recover a forgotten password.
+- **Merge and split** — long-press to select two or more documents and merge
+  them (in the order tapped) into a new one; select pages in the viewer and
+  copy them into a new document.
+- **Smart names** — the post-scan dialog suggests a name from the scanned text,
+  such as "Invoice – Shopee – 18 Dec 2026".
+- **QR code and barcode scanning** — via Google's code scanner (no camera
+  permission); links, email, phone numbers and Wi-Fi codes get one-tap actions.
 - **Viewer action bar** — an open document has Add watermark / Add Scan /
   Share / Edit / Save at the bottom; tap the title in the top bar to
   rename the document; each list row's menu offers Share, Rename, Delete,
@@ -73,7 +88,8 @@ Dropbox, or any other cloud provider.
   scan a card and the name, company, title, phone, email, website, and
   address are extracted with on-device OCR into an editable contact.
   Save any card straight into the phone's contacts app, and export the
-  whole list as CSV or a real Excel (.xlsx) workbook.
+  whole list as CSV, a real Excel (.xlsx) workbook, or a vCard (.vcf) file
+  that phone Contacts, Google Contacts, Outlook and most CRMs can import.
 - **Automatic Google Drive backup and restore** — the cloud icon in the
   top bar opens a menu to turn backup on/off or restore from Drive. Every
   scan and business card — including each card's photo — is uploaded by a

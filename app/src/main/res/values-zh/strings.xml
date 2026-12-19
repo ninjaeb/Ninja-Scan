@@ -109,6 +109,7 @@
     <string name="hint_long_press_pages">长按页面可多选以导出或删除,或长按证件的正反面将其合并为一张身份证</string>
     <string name="field_address">地址</string>
     <string name="save_details_title">扫描件已保存 — 要命名吗?</string>
+    <string name="title_suggested_hint">根据扫描文本自动建议</string>
     <string name="search_cards_hint">搜索联系人</string>
     <string name="no_card_results">没有符合搜索条件的联系人</string>
     <string name="field_notes">备注</string>
@@ -172,11 +173,54 @@
     <string name="language_dialog_title">选择语言</string>
     <string name="language_system_default">系统默认</string>
     <string-array name="changelog_items">
-        <item>文档现在与名片一样,使用标签而非文件夹</item>
-        <item>合并名片正反面后,会作为新页面添加到同一文档中</item>
-        <item>只删除您在文档内选择的页面</item>
-        <item>修复了重新安装应用后 Drive 恢复无法正常工作的问题</item>
-        <item>当 Drive 中存在重复的备份文件夹时,恢复功能更加可靠</item>
-        <item>Drive 备份体积更小,且不影响质量</item>
+        <item>用手指签署文档——绘制签名并放置在任意页面</item>
+        <item>为 PDF 设置密码后分享(AES 加密)</item>
+        <item>将多个文档合并为一个,或将所选页面复制为新文档</item>
+        <item>扫描二维码和条形码,链接、邮箱、电话和 Wi-Fi 一键操作</item>
+        <item>复制扫描的识别文字,或分享为 .txt 或 Word 文件</item>
+        <item>扫描后根据文字内容自动建议文档名称</item>
+        <item>将名片导出为 vCard,方便导入通讯录和 CRM</item>
     </string-array>
+    <string name="recognized_text">识别的文字</string>
+    <string name="recognized_text_empty">此文档中未识别到文字。</string>
+    <string name="text_copied">文字已复制</string>
+    <string name="copy_text">复制文字</string>
+    <string name="share_as_txt">分享为 .txt</string>
+    <string name="share_as_word">分享为 Word (.docx)</string>
+    <string name="close">关闭</string>
+    <string name="more_options">更多选项</string>
+    <string name="export_vcard">导出为 vCard（通讯录 / CRM）</string>
+    <string name="scan_qr">扫描二维码 / 条形码</string>
+    <string name="qr_result_title">扫描结果</string>
+    <string name="qr_open_link">打开链接</string>
+    <string name="qr_send_email">发送电子邮件</string>
+    <string name="qr_call">拨打电话</string>
+    <string name="qr_copy_password">复制密码</string>
+    <string name="qr_wifi_name">Wi-Fi 网络：%1$s</string>
+    <string name="qr_wifi_password">密码：%1$s</string>
+    <string name="qr_wifi_open">开放网络（无密码）</string>
+    <string name="qr_scan_failed">无法扫描该代码</string>
+    <string name="qr_no_app">没有可打开此内容的应用</string>
+    <string name="protect_pdf">加密分享（需密码）</string>
+    <string name="protect_pdf_hint">分享加密副本（AES-128），打开时需要此密码。忘记密码后 Ninja Scan 无法找回。</string>
+    <string name="password">密码</string>
+    <string name="confirm_password">确认密码</string>
+    <string name="password_too_short">至少需要 4 个字符</string>
+    <string name="password_chars">仅限字母、数字和标准键盘符号</string>
+    <string name="password_mismatch">两次输入的密码不一致</string>
+    <string name="merge_documents">按选择顺序合并为一个文档</string>
+    <string name="merged_title">%1$s 等 %2$d 个</string>
+    <string name="split_pages">将所选页面复制为新文档</string>
+    <string name="split_title">%1$s（第 %2$s 页）</string>
+    <string name="split_created">已创建“%1$s”</string>
+    <string name="working">处理中…</string>
+    <string name="sign_document">签署文档</string>
+    <string name="sign_draw_title">绘制您的签名</string>
+    <string name="sign_draw_hint">请用手指在框内签名</string>
+    <string name="sign_next">下一步</string>
+    <string name="sign_redraw">重新绘制</string>
+    <string name="sign_apply">签署</string>
+    <string name="sign_page">第 %1$d 页，共 %2$d 页</string>
+    <string name="sign_place_hint">拖动移动，双指缩放大小</string>
+    <string name="sign_added">已添加签名</string>
 </resources>

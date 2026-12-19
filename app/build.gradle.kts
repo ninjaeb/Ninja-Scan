@@ -30,8 +30,8 @@ android {
         applicationId = "com.ninja.scan"
         minSdk = 26
         targetSdk = 36
-        versionCode = 19
-        versionName = "1.9"
+        versionCode = 20
+        versionName = "2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -105,6 +105,9 @@ dependencies {
 
     // ML Kit text recognition (on-device, via Play services): searchable scans
     implementation(libs.mlkit.text.recognition)
+
+    // Google code scanner: QR / barcode scanning with no camera permission needed
+    implementation(libs.play.services.code.scanner)
     implementation(libs.kotlinx.coroutines.play.services)
 
     // Google Drive backup: OAuth authorization + background uploads

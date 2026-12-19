@@ -109,6 +109,7 @@
     <string name="hint_long_press_pages">Long-press a page to select multiple for exporting or deleting, or a card\'s front and back to combine into an ID card</string>
     <string name="field_address">Address</string>
     <string name="save_details_title">Scan saved — name it?</string>
+    <string name="title_suggested_hint">Suggested from the text in your scan</string>
     <string name="search_cards_hint">Search contacts</string>
     <string name="no_card_results">No contacts match your search</string>
     <string name="field_notes">Notes</string>
@@ -175,11 +176,54 @@
     <string name="language_option_zh">中文</string>
     <string name="language_option_ms">Bahasa Melayu</string>
     <string-array name="changelog_items">
-        <item>Documents now use tags instead of folders, just like Business Cards</item>
-        <item>Combining a card\'s front and back now adds it as a new page in the same document</item>
-        <item>Delete just the pages you select from inside a document</item>
-        <item>Fixed Drive restore not working correctly after reinstalling the app</item>
-        <item>More reliable restore when a duplicate backup folder exists in Drive</item>
-        <item>Smaller Drive backups, with no extra loss in quality</item>
+        <item>Sign documents with your finger — draw a signature and place it on any page</item>
+        <item>Share a PDF with a password (AES encryption)</item>
+        <item>Merge several documents into one, or copy selected pages into a new document</item>
+        <item>Scan QR codes and barcodes, with one-tap actions for links, email, phone numbers and Wi-Fi</item>
+        <item>Copy a scan\'s recognized text, or share it as a .txt or Word file</item>
+        <item>Get a suggested name from the scanned text right after scanning</item>
+        <item>Export business cards as vCard for Contacts and CRMs</item>
     </string-array>
+    <string name="recognized_text">Recognized text</string>
+    <string name="recognized_text_empty">No text was recognized in this document.</string>
+    <string name="text_copied">Text copied</string>
+    <string name="copy_text">Copy text</string>
+    <string name="share_as_txt">Share as .txt</string>
+    <string name="share_as_word">Share as Word (.docx)</string>
+    <string name="close">Close</string>
+    <string name="more_options">More options</string>
+    <string name="export_vcard">Export as vCard (Contacts / CRM)</string>
+    <string name="scan_qr">Scan QR code / barcode</string>
+    <string name="qr_result_title">Scanned code</string>
+    <string name="qr_open_link">Open link</string>
+    <string name="qr_send_email">Send email</string>
+    <string name="qr_call">Call</string>
+    <string name="qr_copy_password">Copy password</string>
+    <string name="qr_wifi_name">Wi-Fi network: %1$s</string>
+    <string name="qr_wifi_password">Password: %1$s</string>
+    <string name="qr_wifi_open">Open network (no password)</string>
+    <string name="qr_scan_failed">Couldn\'t scan the code</string>
+    <string name="qr_no_app">No app can open this</string>
+    <string name="protect_pdf">Share with password</string>
+    <string name="protect_pdf_hint">Shares an encrypted copy (AES-128). Anyone opening it needs this password. Ninja Scan can\'t recover a forgotten password.</string>
+    <string name="password">Password</string>
+    <string name="confirm_password">Confirm password</string>
+    <string name="password_too_short">Use at least 4 characters</string>
+    <string name="password_chars">Use letters, numbers and standard keyboard symbols only</string>
+    <string name="password_mismatch">Passwords don\'t match</string>
+    <string name="merge_documents">Merge into one document (in the order selected)</string>
+    <string name="merged_title">%1$s + %2$d more</string>
+    <string name="split_pages">Copy pages to a new document</string>
+    <string name="split_title">%1$s (pages %2$s)</string>
+    <string name="split_created">Created “%1$s”</string>
+    <string name="working">Working…</string>
+    <string name="sign_document">Sign document</string>
+    <string name="sign_draw_title">Draw your signature</string>
+    <string name="sign_draw_hint">Sign with your finger inside the box</string>
+    <string name="sign_next">Next</string>
+    <string name="sign_redraw">Redraw</string>
+    <string name="sign_apply">Sign</string>
+    <string name="sign_page">Page %1$d of %2$d</string>
+    <string name="sign_place_hint">Drag to move, pinch to resize</string>
+    <string name="sign_added">Signature added</string>
 </resources>

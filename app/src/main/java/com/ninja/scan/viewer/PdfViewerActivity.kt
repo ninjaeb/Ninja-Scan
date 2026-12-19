@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.pdf.PdfRenderer
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
+import android.widget.Toast
 import android.text.format.Formatter
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -29,21 +30,29 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.BrandingWatermark
+import androidx.compose.material.icons.filled.CallSplit
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Draw
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -53,6 +62,7 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -91,8 +101,11 @@ import com.ninja.scan.ui.FolderIndigo
 import com.ninja.scan.ui.HintPrefs
 import com.ninja.scan.ui.LongPressHint
 import com.ninja.scan.ui.PagesShareSheet
+import com.ninja.scan.ui.PasswordProtectDialog
 import com.ninja.scan.ui.ShareBlue
+import com.ninja.scan.ui.RecognizedTextDialog
 import com.ninja.scan.ui.ShareFormatSheet
+import com.ninja.scan.ui.SignDocumentDialog
 import com.ninja.scan.ui.theme.DocScannerTheme
 import com.ninja.scan.ui.theme.LocalePrefs
 import com.ninja.scan.ui.theme.ThemePrefs
@@ -154,6 +167,12 @@ private fun PdfViewerScreen(scanId: Long, onBack: () -> Unit) {
     var sharing by remember { mutableStateOf(false) }
     var editingWatermark by remember { mutableStateOf(false) }
     var renamingTitle by remember { mutableStateOf(false) }
+    var moreMenuOpen by remember { mutableStateOf(false) }
+    var viewingText by remember { mutableStateOf(false) }
+    var protectingPdf by remember { mutableStateOf(false) }
+    var signing by remember { mutableStateOf(false) }
+    var signInitialPage by remember { mutableStateOf(0) }
+    val listState = rememberLazyListState()
     val snackbarHostState = remember { SnackbarHostState() }
 
     // Long-press a page thumbnail to pick several pages and export/share
@@ -256,6 +275,44 @@ private fun PdfViewerScreen(scanId: Long, onBack: () -> Unit) {
                                 )
                             }
                         }
+                        // Copies the selected pages into a brand-new document; the
+                        // source document keeps every page.
+                        IconButton(
+                            enabled = current != null,
+                            onClick = {
+                                current?.let { doc ->
+                                    val pages = selectedPages.sorted()
+                                    selectedPages.clear()
+                                    Toast.makeText(context, R.string.working, Toast.LENGTH_SHORT).show()
+                                    scope.launch {
+                                        runCatching { app.repository.extractPages(doc, pages) }
+                                            .onSuccess { created ->
+                                                val result = snackbarHostState.showSnackbar(
+                                                    context.getString(R.string.split_created, created.title),
+                                                    actionLabel = context.getString(R.string.open),
+                                                )
+                                                if (result == SnackbarResult.ActionPerformed) {
+                                                    context.startActivity(PdfViewerActivity.intent(context, created.id))
+                                                }
+                                            }
+                                            .onFailure {
+                                                snackbarHostState.showSnackbar(
+                                                    context.getString(
+                                                        R.string.scan_failed,
+                                                        it.message ?: "unknown error",
+                                                    )
+                                                )
+                                            }
+                                    }
+                                }
+                            },
+                        ) {
+                            Icon(
+                                Icons.Filled.CallSplit,
+                                contentDescription = stringResource(R.string.split_pages),
+                                tint = ActionGreen,
+                            )
+                        }
                         IconButton(onClick = { sharingPages = true }) {
                             Icon(
                                 Icons.Filled.Share,
@@ -313,6 +370,54 @@ private fun PdfViewerScreen(scanId: Long, onBack: () -> Unit) {
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
                             )
+                        }
+                    },
+                    actions = {
+                        Box {
+                            IconButton(
+                                onClick = { moreMenuOpen = true },
+                                enabled = current != null,
+                            ) {
+                                Icon(
+                                    Icons.Filled.MoreVert,
+                                    contentDescription = stringResource(R.string.more_options),
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = moreMenuOpen,
+                                onDismissRequest = { moreMenuOpen = false },
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.recognized_text)) },
+                                    leadingIcon = {
+                                        Icon(Icons.Filled.TextFields, contentDescription = null, tint = FolderIndigo)
+                                    },
+                                    onClick = { moreMenuOpen = false; viewingText = true },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.protect_pdf)) },
+                                    leadingIcon = {
+                                        Icon(Icons.Filled.Lock, contentDescription = null, tint = DestructiveRed)
+                                    },
+                                    onClick = { moreMenuOpen = false; protectingPdf = true },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.sign_document)) },
+                                    // ID-card scans are one composite page over separate
+                                    // front/back originals, so they can't be signed safely.
+                                    enabled = current?.isIdCard == false,
+                                    leadingIcon = {
+                                        Icon(Icons.Filled.Draw, contentDescription = null, tint = EditAmber)
+                                    },
+                                    onClick = {
+                                        moreMenuOpen = false
+                                        // The page at the top of the screen, allowing for the hint row.
+                                        val hintRows = if (showLongPressHint) 1 else 0
+                                        signInitialPage = (listState.firstVisibleItemIndex - hintRows).coerceAtLeast(0)
+                                        signing = true
+                                    },
+                                )
+                            }
                         }
                     },
                 )
@@ -419,6 +524,7 @@ private fun PdfViewerScreen(scanId: Long, onBack: () -> Unit) {
                 LocalConfiguration.current.screenWidthDp.dp.roundToPx()
             }
             LazyColumn(
+                state = listState,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding)
@@ -481,6 +587,50 @@ private fun PdfViewerScreen(scanId: Long, onBack: () -> Unit) {
                     snackbarHostState.showSnackbar(message)
                 }
             },
+        )
+    }
+
+    if (signing && current != null) {
+        SignDocumentDialog(
+            pdf = File(current.pdfPath),
+            pageCount = current.pageCount,
+            initialPage = signInitialPage,
+            onDismiss = { signing = false },
+            onApply = { page, signature, centerX, centerY, widthFraction ->
+                signing = false
+                Toast.makeText(context, R.string.working, Toast.LENGTH_SHORT).show()
+                scope.launch {
+                    runCatching {
+                        app.repository.applySignature(current, page, signature, centerX, centerY, widthFraction)
+                    }.onSuccess {
+                        scan = it
+                        snackbarHostState.showSnackbar(context.getString(R.string.sign_added))
+                    }.onFailure {
+                        snackbarHostState.showSnackbar(
+                            context.getString(R.string.edit_failed, it.message ?: "unknown error")
+                        )
+                    }
+                }
+            },
+        )
+    }
+
+    if (protectingPdf && current != null) {
+        PasswordProtectDialog(
+            onDismiss = { protectingPdf = false },
+            onConfirm = { password ->
+                protectingPdf = false
+                ShareActions.sharePasswordProtectedPdf(activity, current, password)
+            },
+        )
+    }
+
+    if (viewingText && current != null) {
+        RecognizedTextDialog(
+            text = current.ocrText,
+            onDismiss = { viewingText = false },
+            onShareTxt = { viewingText = false; ShareActions.shareText(activity, current) },
+            onShareDocx = { viewingText = false; ShareActions.shareDocx(activity, current) },
         )
     }
 

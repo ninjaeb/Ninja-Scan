@@ -2,6 +2,7 @@ package com.ninja.scan
 
 import android.content.Context
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -186,6 +187,10 @@ class MainActivity : ComponentActivity() {
                         if (event is ScanEvent.DriveBackupEnabled && scans.isEmpty()) {
                             showRestoreOffer = true
                         }
+                        if (event is ScanEvent.Working) {
+                            Toast.makeText(this@MainActivity, R.string.working, Toast.LENGTH_SHORT).show()
+                            return@collect
+                        }
                         // A freshly saved scan is the app doing its job — the
                         // best moment to (occasionally) ask for a Play review.
                         // ReviewPrompt throttles itself; this is a no-op most times.
@@ -194,6 +199,7 @@ class MainActivity : ComponentActivity() {
                             ReviewPrompt.maybeRequest(this@MainActivity)
                         }
                         val message = when (event) {
+                            ScanEvent.Working -> return@collect
                             is ScanEvent.Saved ->
                                 getString(R.string.scan_saved, event.readableSize)
                             is ScanEvent.Error ->
@@ -414,6 +420,7 @@ class MainActivity : ComponentActivity() {
                     onDeleteTag = viewModel::deleteDocumentTag,
                     onDelete = viewModel::delete,
                     onDeleteScans = viewModel::deleteScans,
+                    onMergeScans = { viewModel.mergeScans(it, application as DocScannerApp) },
                 )
 
                 if (showRestoreOffer) {

@@ -1,5 +1,6 @@
 package com.ninja.scan.ui
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -24,6 +25,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CallMerge
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
@@ -86,6 +88,9 @@ import coil.compose.AsyncImage
 import com.ninja.scan.R
 import com.ninja.scan.data.DocumentTag
 import com.ninja.scan.data.ScanDocument
+import com.ninja.scan.util.QrContent
+import com.ninja.scan.util.SmartNamer
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import com.ninja.scan.drive.DriveBackup
 import android.text.format.DateUtils
 import android.text.format.Formatter
@@ -140,6 +145,7 @@ fun ScanListScreen(
     onDeleteTag: (Long) -> Unit,
     onDelete: (ScanDocument) -> Unit,
     onDeleteScans: (List<ScanDocument>) -> Unit,
+    onMergeScans: (List<ScanDocument>) -> Unit,
     onRestoreFromDrive: () -> Unit,
     onBackupNowDrive: () -> Unit,
 ) {
@@ -175,6 +181,7 @@ fun ScanListScreen(
     BackHandler(enabled = selectionActive) { selectedIds.clear() }
 
     var showAddSheet by remember { mutableStateOf(false) }
+    var qrResult by remember { mutableStateOf<QrContent?>(null) }
 
     val context = LocalContext.current
     var viewingRecoveryKey by remember { mutableStateOf(false) }
@@ -210,6 +217,22 @@ fun ScanListScreen(
                         }
                     },
                     actions = {
+                        // Needs two or more documents; merged in the order they were tapped.
+                        if (selectedIds.size >= 2) {
+                            IconButton(
+                                onClick = {
+                                    val picked = selectedIds.mapNotNull { id -> scans.find { it.id == id } }
+                                    selectedIds.clear()
+                                    onMergeScans(picked)
+                                },
+                            ) {
+                                Icon(
+                                    Icons.Filled.CallMerge,
+                                    contentDescription = stringResource(R.string.merge_documents),
+                                    tint = ActionGreen,
+                                )
+                            }
+                        }
                         IconButton(
                             onClick = {
                                 multiSharingScans = scans.filter { it.id in selectedIds }
@@ -571,8 +594,22 @@ fun ScanListScreen(
             onScanIdCard = { showAddSheet = false; onScanIdCardClick() },
             onImportPdf = { showAddSheet = false; onImportPdfClick() },
             onImportImages = { showAddSheet = false; onImportImagesClick() },
+            onScanQr = {
+                showAddSheet = false
+                // Google's code scanner needs no camera permission and shows
+                // its own UI; cancelling it just returns here.
+                GmsBarcodeScanning.getClient(context).startScan()
+                    .addOnSuccessListener { barcode ->
+                        barcode.rawValue?.let { qrResult = QrContent.classify(it) }
+                    }
+                    .addOnFailureListener {
+                        Toast.makeText(context, R.string.qr_scan_failed, Toast.LENGTH_SHORT).show()
+                    }
+            },
         )
     }
+
+    qrResult?.let { QrResultDialog(content = it, onDismiss = { qrResult = null }) }
 
     if (viewingRecoveryKey) {
         DriveBackup.currentRecoveryKey(context)?.let { code ->
@@ -591,8 +628,18 @@ private fun SaveDetailsDialog(
     onDismiss: () -> Unit,
     onRequestCreateTag: () -> Unit,
 ) {
+    // Suggest a name from the scanned text ("Invoice – Shopee – 18 Dec 2026");
+    // falls back to the generic timestamped name when nothing readable is found.
+    val suggestedTitle = remember(scan.id) {
+        SmartNamer.suggest(
+            scan.ocrText,
+            java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.getDefault())
+                .format(java.util.Date(scan.createdAt)),
+        )
+    }
+    val initialTitle = suggestedTitle ?: scan.title
     var titleField by remember(scan.id) {
-        mutableStateOf(TextFieldValue(scan.title, selection = TextRange(0, scan.title.length)))
+        mutableStateOf(TextFieldValue(initialTitle, selection = TextRange(0, initialTitle.length)))
     }
     // A freshly saved scan starts with no tags, so this only ever grows.
     var selectedTagIds by remember(scan.id) { mutableStateOf<Set<Long>>(emptySet()) }
@@ -611,6 +658,14 @@ private fun SaveDetailsDialog(
                     modifier = Modifier.focusRequester(nameFocusRequester),
                 )
                 LaunchedEffect(Unit) { nameFocusRequester.requestFocus() }
+                if (suggestedTitle != null) {
+                    Text(
+                        stringResource(R.string.title_suggested_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
                 Text(
                     stringResource(R.string.save_details_tags),
                     style = MaterialTheme.typography.labelLarge,
