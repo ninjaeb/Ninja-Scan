@@ -4,6 +4,14 @@ import java.io.OutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
+/** A spreadsheet cell: text, or a number Excel can sum (kept as plain decimal text). */
+sealed interface XlsxCell {
+    data class Text(val value: String) : XlsxCell
+
+    /** [plain] must already be a plain decimal such as "12.50"; blank writes an empty cell. */
+    data class Num(val plain: String) : XlsxCell
+}
+
 /**
  * Writes a minimal but valid .xlsx workbook (a zip of OOXML parts) with a
  * single sheet of inline strings — no spreadsheet library needed.
@@ -15,6 +23,16 @@ object XlsxWriter {
         sheetName: String,
         headers: List<String>,
         rows: List<List<String>>,
+    ) = writeCells(
+        output, sheetName,
+        listOf(headers.map { XlsxCell.Text(it) }) + rows.map { row -> row.map { XlsxCell.Text(it) } },
+    )
+
+    /** Same workbook as [write], but with typed cells so amounts are real numbers. */
+    fun writeCells(
+        output: OutputStream,
+        sheetName: String,
+        rows: List<List<XlsxCell>>,
     ) {
         ZipOutputStream(output).use { zip ->
             fun part(name: String, content: String) {
@@ -26,19 +44,26 @@ object XlsxWriter {
             part("_rels/.rels", ROOT_RELS)
             part("xl/workbook.xml", workbookXml(sheetName))
             part("xl/_rels/workbook.xml.rels", WORKBOOK_RELS)
-            part("xl/worksheets/sheet1.xml", sheetXml(listOf(headers) + rows))
+            part("xl/worksheets/sheet1.xml", sheetXml(rows))
         }
     }
 
-    private fun sheetXml(rows: List<List<String>>): String = buildString {
+    private fun sheetXml(rows: List<List<XlsxCell>>): String = buildString {
         append(XML_HEADER)
         append("<worksheet xmlns=\"$MAIN_NS\"><sheetData>")
         for (row in rows) {
             append("<row>")
             for (cell in row) {
-                append("<c t=\"inlineStr\"><is><t xml:space=\"preserve\">")
-                append(escape(cell))
-                append("</t></is></c>")
+                when (cell) {
+                    is XlsxCell.Text -> {
+                        append("<c t=\"inlineStr\"><is><t xml:space=\"preserve\">")
+                        append(escape(cell.value))
+                        append("</t></is></c>")
+                    }
+                    is XlsxCell.Num ->
+                        if (cell.plain.isBlank()) append("<c/>")
+                        else append("<c><v>").append(escape(cell.plain)).append("</v></c>")
+                }
             }
             append("</row>")
         }

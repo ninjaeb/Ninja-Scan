@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="scan_document"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_document"
+        android:shortcutShortLabel="@string/shortcut_scan_document_short"
+        android:shortcutLongLabel="@string/scan_document">
+        <intent
+            android:action="com.ninja.scan.action.SCAN_DOCUMENT"
+            android:targetClass="com.ninja.scan.MainActivity"
+            android:targetPackage="com.ninja.scan" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="scan_card"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_card"
+        android:shortcutShortLabel="@string/shortcut_scan_card_short"
+        android:shortcutLongLabel="@string/scan_business_card">
+        <intent
+            android:action="com.ninja.scan.action.SCAN_CARD"
+            android:targetClass="com.ninja.scan.MainActivity"
+            android:targetPackage="com.ninja.scan" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="scan_qr"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_qr"
+        android:shortcutShortLabel="@string/shortcut_scan_qr_short"
+        android:shortcutLongLabel="@string/scan_qr">
+        <intent
+            android:action="com.ninja.scan.action.SCAN_QR"
+            android:targetClass="com.ninja.scan.MainActivity"
+            android:targetPackage="com.ninja.scan" />
+    </shortcut>
+</shortcuts>

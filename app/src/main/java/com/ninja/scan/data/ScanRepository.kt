@@ -5,6 +5,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -12,18 +13,31 @@ import android.provider.MediaStore
 import android.util.Log
 import androidx.core.content.ContextCompat
 import com.ninja.scan.R
+import com.ninja.scan.cards.CardReminders
 import com.ninja.scan.drive.BackupCrypto
 import com.ninja.scan.drive.DriveBackup
 import com.ninja.scan.drive.DriveFile
 import com.ninja.scan.drive.DriveManifest
 import com.ninja.scan.drive.DriveRestClient
+import com.ninja.scan.util.CardMatcher
 import com.ninja.scan.util.CardParser
+import com.ninja.scan.util.FollowUpDates
 import com.ninja.scan.util.EditPage
 import com.ninja.scan.util.DocxWriter
 import com.ninja.scan.util.ImageOptimizer
+import com.ninja.scan.util.JpegPdfWriter
 import com.ninja.scan.util.OcrLayout
 import com.ninja.scan.util.PageRanges
+import com.ninja.scan.util.SmartFolders
+import com.ninja.scan.util.CompressedPdf
+import com.ninja.scan.util.CompressionPlanner
+import com.ninja.scan.util.PageMark
+import com.ninja.scan.util.ParsedReceipt
+import com.ninja.scan.util.ReceiptParser
+import com.ninja.scan.util.XlsxCell
+import com.ninja.scan.util.PageMarkRenderer
 import com.ninja.scan.util.PdfEditor
+import com.ninja.scan.util.TrashPolicy
 import com.ninja.scan.util.VcardWriter
 import com.ninja.scan.util.XlsxWriter
 import com.google.mlkit.vision.common.InputImage
@@ -55,9 +69,10 @@ class ScanRepository(
         const val ORIGINAL_MAX_DIMENSION_PX = 4096
         const val ORIGINAL_JPEG_QUALITY = 92
         const val SIGNED_PAGE_DIMENSION_PX = 2480
+        val RECEIPT_COLUMNS = listOf("Date", "Merchant", "Currency", "Tax", "Total", "Document")
         val CARD_COLUMNS = listOf(
             "Name", "Company", "Job Title", "Phone", "Email", "Website",
-            "Address", "Notes", "Tags",
+            "Address", "Notes", "Tags", "Met at", "Follow-up",
         )
 
         fun pageFileName(index: Int): String =
@@ -65,6 +80,9 @@ class ScanRepository(
     }
 
     val scans: Flow<List<ScanDocument>> = dao.observeAll()
+
+    /** Scans in the recycle bin, most recently deleted first. */
+    val trashedScans: Flow<List<ScanDocument>> = dao.observeTrashed()
 
     fun search(query: String): Flow<List<ScanDocument>> = dao.search(query)
 
@@ -160,6 +178,11 @@ class ScanRepository(
             watermark = if (entry?.watermarkBaked == true) null else entry?.watermark,
             originalsDir = null,
             isIdCard = entry?.isIdCard ?: false,
+            receiptMerchant = entry?.receiptMerchant,
+            receiptDate = entry?.receiptDate,
+            receiptTotalCents = entry?.receiptTotalCents,
+            receiptTaxCents = entry?.receiptTaxCents,
+            receiptCurrency = entry?.receiptCurrency,
         )
         val newId = dao.insert(scan)
         for (title in entry?.tagTitles.orEmpty()) {
@@ -187,6 +210,11 @@ class ScanRepository(
             isIdCard = scan.isIdCard || entry.isIdCard,
             watermark = scan.watermark
                 ?: entry.watermark.takeIf { !entry.watermarkBaked },
+            receiptMerchant = scan.receiptMerchant ?: entry.receiptMerchant,
+            receiptDate = scan.receiptDate ?: entry.receiptDate,
+            receiptTotalCents = scan.receiptTotalCents ?: entry.receiptTotalCents,
+            receiptTaxCents = scan.receiptTaxCents ?: entry.receiptTaxCents,
+            receiptCurrency = scan.receiptCurrency ?: entry.receiptCurrency,
         )
         if (updated != scan) dao.update(updated)
         // Fill-only, mirroring the scalar fields above: only seed tags from
@@ -310,6 +338,7 @@ class ScanRepository(
                     downloadCardPhoto(drive, fileId, cardsDir, localKey)
                 }
                 val newId = cardDao.insert(card.copy(id = 0, thumbnailPath = thumbnailPath))
+                CardReminders.sync(context, card.copy(id = newId))
                 for (tagTitle in entry.tagTitles) {
                     val tag = resolveTag(tagTitle)
                     tagDao.addCardTag(CardTagCrossRef(newId, tag.id))
@@ -334,6 +363,36 @@ class ScanRepository(
         )
         enqueueBackupIfEnabled()
         return DocumentTag(id, title.trim(), description.trim(), color)
+    }
+
+    /** The folder (tag) called [title], matched case-insensitively, created if there isn't one. */
+    suspend fun findOrCreateDocumentTag(title: String): DocumentTag {
+        val clean = title.trim()
+        val tags = scanTagDao.getAll()
+        tags.firstOrNull { it.title.equals(clean, ignoreCase = true) }?.let { return it }
+        return createDocumentTag(clean, "", FolderColors.next(tags.size))
+    }
+
+    /** Which untagged documents could be filed under which folder, without changing anything. */
+    suspend fun previewSmartFolders(): Map<String, List<Long>> = withContext(Dispatchers.IO) {
+        val tagged = scanTagDao.getAllScanTagRows().mapTo(HashSet()) { it.scanId }
+        SmartFolders.plan(
+            dao.getAllActive().map { SmartFolders.Candidate(it.id, it.ocrText, it.id in tagged) }
+        )
+    }
+
+    /** Files the documents of [plan] under their folders; returns how many were filed. */
+    suspend fun applySmartFolders(plan: Map<String, List<Long>>): Int = withContext(Dispatchers.IO) {
+        var filed = 0
+        for ((type, scanIds) in plan) {
+            val tag = findOrCreateDocumentTag(type)
+            for (scanId in scanIds) {
+                scanTagDao.addScanTag(ScanTagCrossRef(scanId, tag.id))
+                filed++
+            }
+        }
+        if (filed > 0) enqueueBackupIfEnabled()
+        filed
     }
 
     suspend fun updateDocumentTag(tag: DocumentTag) {
@@ -632,6 +691,133 @@ class ScanRepository(
             target
         }
 
+    /**
+     * Builds a copy of the scan (watermarked if set) shrunk to fit under
+     * [targetBytes], for upload portals with size limits. Walks
+     * [CompressionPlanner.steps] from gentlest to harshest, re-rendering the
+     * pages at each step, and keeps the first result that fits; when even the
+     * harshest step is too big it returns that smallest result with
+     * `reachedTarget = false`. A document already under the limit is shared
+     * as-is rather than being degraded for nothing.
+     */
+    suspend fun prepareCompressedPdf(scan: ScanDocument, targetBytes: Long): CompressedPdf =
+        withContext(Dispatchers.IO) {
+            val source = File(scan.pdfPath)
+            val target = File(shareDir, "${pdfShareBaseName(scan)}-small.pdf")
+            val watermark = scan.watermark?.takeIf { it.isNotBlank() }
+            val pageCount = PdfEditor.pageCount(source)
+            require(pageCount > 0) { "Could not read the document" }
+
+            if (source.length() <= targetBytes && watermark == null) {
+                source.copyTo(target, overwrite = true)
+                return@withContext CompressedPdf(target, target.length(), true)
+            }
+
+            var best: CompressedPdf? = null
+            for (step in CompressionPlanner.steps) {
+                val attempt = File(shareDir, "${target.nameWithoutExtension}.attempt.pdf")
+                val writer = JpegPdfWriter(attempt)
+                var total = 0L
+                var aborted = false
+                for (index in 0 until pageCount) {
+                    var bitmap = PdfEditor.renderPageFromFile(source, index, step.maxDimensionPx, 0)
+                        ?: continue
+                    if (watermark != null) {
+                        if (!bitmap.isMutable) {
+                            val copy = bitmap.copy(Bitmap.Config.ARGB_8888, true)
+                            bitmap.recycle()
+                            bitmap = copy
+                        }
+                        PdfEditor.applyWatermark(bitmap, watermark, scan.isIdCard)
+                    }
+                    val jpeg = ImageOptimizer.toJpeg(bitmap, step.jpegQuality)
+                    writer.addPage(jpeg, bitmap.width, bitmap.height)
+                    bitmap.recycle()
+                    total += jpeg.size
+                    // The image data alone already exceeds the limit: this
+                    // step can't fit, so don't waste time on the other pages
+                    // unless this is the last resort.
+                    if (total > targetBytes && step != CompressionPlanner.steps.last()) {
+                        aborted = true
+                        break
+                    }
+                }
+                writer.finish()
+                if (aborted) {
+                    attempt.delete()
+                    continue
+                }
+                val size = attempt.length()
+                if (size <= targetBytes || step == CompressionPlanner.steps.last()) {
+                    attempt.copyTo(target, overwrite = true)
+                    attempt.delete()
+                    best = CompressedPdf(target, target.length(), size <= targetBytes)
+                    break
+                }
+                attempt.delete()
+            }
+            checkNotNull(best) { "Could not shrink the document" }
+        }
+
+    /**
+     * The receipt fields for [scan]: whatever the user saved, with any missing
+     * piece filled in by reading the recognized text.
+     */
+    fun resolveReceipt(scan: ScanDocument): ParsedReceipt {
+        val parsed = ReceiptParser.parse(scan.ocrText)
+        return ParsedReceipt(
+            merchant = scan.receiptMerchant ?: parsed.merchant,
+            dateMillis = scan.receiptDate ?: parsed.dateMillis,
+            totalCents = scan.receiptTotalCents ?: parsed.totalCents,
+            taxCents = scan.receiptTaxCents ?: parsed.taxCents,
+            currency = scan.receiptCurrency ?: parsed.currency,
+        )
+    }
+
+    /** Saves receipt fields the user confirmed or corrected. */
+    suspend fun saveReceiptDetails(scan: ScanDocument, receipt: ParsedReceipt): ScanDocument =
+        withContext(Dispatchers.IO) {
+            val updated = scan.copy(
+                receiptMerchant = receipt.merchant?.trim()?.takeIf { it.isNotEmpty() },
+                receiptDate = receipt.dateMillis,
+                receiptTotalCents = receipt.totalCents,
+                receiptTaxCents = receipt.taxCents,
+                receiptCurrency = receipt.currency?.trim()?.uppercase(Locale.ROOT)?.takeIf { it.isNotEmpty() },
+            )
+            dao.update(updated)
+            enqueueBackupIfEnabled()
+            updated
+        }
+
+    /**
+     * Writes one spreadsheet row per scan (oldest receipt first): date,
+     * merchant, currency, tax, total and the document title. Amounts are real
+     * numbers so Excel and Sheets can sum them.
+     */
+    suspend fun exportReceiptsXlsx(scans: List<ScanDocument>, destination: Uri): Boolean =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val rows = scans.map { scan -> scan to resolveReceipt(scan) }
+                    .sortedBy { (scan, receipt) -> receipt.dateMillis ?: scan.createdAt }
+                    .map { (scan, receipt) ->
+                        listOf(
+                            XlsxCell.Text(
+                                ReceiptParser.formatDate(receipt.dateMillis ?: scan.createdAt)
+                            ),
+                            XlsxCell.Text(receipt.merchant.orEmpty()),
+                            XlsxCell.Text(receipt.currency.orEmpty()),
+                            XlsxCell.Num(receipt.taxCents?.let(ReceiptParser::formatCents).orEmpty()),
+                            XlsxCell.Num(receipt.totalCents?.let(ReceiptParser::formatCents).orEmpty()),
+                            XlsxCell.Text(scan.title),
+                        )
+                    }
+                val header = RECEIPT_COLUMNS.map { XlsxCell.Text(it) }
+                context.contentResolver.openOutputStream(destination)?.use { output ->
+                    XlsxWriter.writeCells(output, "Receipts", listOf(header) + rows)
+                } != null
+            }.getOrDefault(false)
+        }
+
     /** Writes the scan's recognized (OCR) text to a named .txt file for sharing. */
     suspend fun prepareTextFile(scan: ScanDocument): File = withContext(Dispatchers.IO) {
         val target = File(shareDir, "${shareBaseName(scan)}.txt")
@@ -815,14 +1001,36 @@ class ScanRepository(
         } else {
             card.also { cardDao.update(it) }
         }
+        CardReminders.sync(context, saved)
         enqueueBackupIfEnabled()
         return saved
+    }
+
+    /**
+     * Saves a contact read from a QR code. When it is probably someone already
+     * saved, that card is filled in instead of a second one being added.
+     * Returns the saved card and whether it was merged into an existing one.
+     */
+    suspend fun saveScannedContact(contact: BusinessCard): Pair<BusinessCard, Boolean> {
+        val now = System.currentTimeMillis()
+        val existing = findDuplicateCard(contact)
+        return if (existing != null) {
+            saveCard(CardMatcher.merge(existing, contact)) to true
+        } else {
+            saveCard(contact.copy(id = 0, createdAt = now)) to false
+        }
+    }
+
+    /** A saved card that is probably the same person as [card], or null. */
+    suspend fun findDuplicateCard(card: BusinessCard): BusinessCard? = withContext(Dispatchers.IO) {
+        CardMatcher.findDuplicate(card, cardDao.getAll())
     }
 
     suspend fun deleteCard(card: BusinessCard) {
         card.thumbnailPath?.let { File(it).delete() }
         card.photoDriveFileId?.let { DriveBackup.addStaleFileId(context, it) }
         cardDao.delete(card)
+        CardReminders.cancel(context, card.id)
         enqueueBackupIfEnabled()
     }
 
@@ -832,6 +1040,7 @@ class ScanRepository(
             card.thumbnailPath?.let { File(it).delete() }
             card.photoDriveFileId?.let { DriveBackup.addStaleFileId(context, it) }
             cardDao.delete(card)
+            CardReminders.cancel(context, card.id)
         }
         enqueueBackupIfEnabled() // one enqueue for the whole batch, not N
     }
@@ -870,7 +1079,11 @@ class ScanRepository(
                     VcardWriter.Contact(
                         name = card.name, company = card.company, jobTitle = card.jobTitle,
                         phone = card.phone, email = card.email, website = card.website,
-                        address = card.address, notes = card.notes,
+                        address = card.address,
+                        notes = listOf(
+                            card.notes,
+                            card.metAt.takeIf { it.isNotBlank() }?.let { "Met at: $it" }.orEmpty(),
+                        ).filter { it.isNotBlank() }.joinToString("\n"),
                         tags = tagsByCard[card.id].orEmpty().map { it.title },
                     )
                 }
@@ -892,6 +1105,8 @@ class ScanRepository(
         card.name, card.company, card.jobTitle, card.phone,
         card.email, card.website, card.address, card.notes,
         tagsByCard[card.id].orEmpty().joinToString(", ") { it.title },
+        card.metAt,
+        card.followUpAt?.let { FollowUpDates.toLocalDate(it).toString() }.orEmpty(),
     )
 
     /** Re-runs on-device OCR over a rebuilt PDF, page by page. Best-effort. */
@@ -1230,6 +1445,50 @@ class ScanRepository(
     }
 
     /**
+     * Flattens annotations (redaction boxes, highlights, pen strokes, notes)
+     * into the pages they were drawn on and rebuilds the document.
+     *
+     * Redaction is only real if the covered content is gone everywhere it
+     * could be recovered from, so this goes through [applyPageEdits]: each
+     * marked page becomes a fresh image (the black box is burned into the
+     * pixels), the stored full-resolution original of that page is replaced by
+     * the same marked image, and the document's searchable text is re-read
+     * from the new pages.
+     */
+    suspend fun applyAnnotations(
+        scan: ScanDocument,
+        marksByPage: Map<Int, List<PageMark>>,
+    ): ScanDocument = withContext(Dispatchers.IO) {
+        require(!scan.isIdCard) { "ID card scans can't be annotated" }
+        val source = File(scan.pdfPath)
+        val pageCount = PdfEditor.pageCount(source)
+        val marked = marksByPage.filter { (index, marks) -> index in 0 until pageCount && marks.isNotEmpty() }
+        require(marked.isNotEmpty()) { "Nothing to apply" }
+
+        val temps = mutableListOf<File>()
+        try {
+            val pages = List(pageCount) { index ->
+                val marks = marked[index] ?: return@List EditPage.FromPdf(index)
+                val rendered = PdfEditor.renderPageFromFile(source, index, SIGNED_PAGE_DIMENSION_PX, 0)
+                    ?: error("Could not read page ${index + 1}")
+                val page = if (rendered.isMutable) rendered
+                else rendered.copy(Bitmap.Config.ARGB_8888, true).also { rendered.recycle() }
+                PageMarkRenderer.draw(Canvas(page), page.width.toFloat(), page.height.toFloat(), marks)
+                val file = File(context.cacheDir, "annotated_${System.currentTimeMillis()}_$index.jpg")
+                temps.add(file)
+                FileOutputStream(file).use {
+                    page.compress(Bitmap.CompressFormat.JPEG, ORIGINAL_JPEG_QUALITY, it)
+                }
+                page.recycle()
+                EditPage.FromImage(Uri.fromFile(file))
+            }
+            applyPageEdits(scan.id, pages, scan.watermark)
+        } finally {
+            temps.forEach { it.delete() }
+        }
+    }
+
+    /**
      * Combines several documents (in the given order) into one new document;
      * the originals are left untouched. Recognized text is concatenated
      * rather than re-run, and full-resolution originals are carried over so
@@ -1379,6 +1638,36 @@ class ScanRepository(
         // next restore would resurrect it.
         scan.driveFileId?.let { DriveBackup.addStaleFileId(context, it) }
     }
+
+    /**
+     * Moves scans to the recycle bin instead of deleting them: files stay on
+     * disk and the scan disappears from the library and from the Drive
+     * manifest (it is excluded from backup queries) until restored or purged.
+     */
+    suspend fun moveToTrash(scans: List<ScanDocument>) = withContext(Dispatchers.IO) {
+        if (scans.isEmpty()) return@withContext
+        dao.setDeletedAt(scans.map { it.id }, System.currentTimeMillis())
+        enqueueBackupIfEnabled()
+    }
+
+    suspend fun restoreFromTrash(ids: List<Long>) = withContext(Dispatchers.IO) {
+        if (ids.isEmpty()) return@withContext
+        dao.setDeletedAt(ids, null)
+        enqueueBackupIfEnabled()
+    }
+
+    /** Permanently deletes everything in the bin. */
+    suspend fun emptyTrash() = withContext(Dispatchers.IO) {
+        deleteScans(dao.getAllTrashed())
+    }
+
+    /** Permanently deletes scans that have sat in the bin past the retention window. */
+    suspend fun purgeExpiredTrash(now: Long = System.currentTimeMillis()): Int =
+        withContext(Dispatchers.IO) {
+            val expired = dao.getTrashedBefore(TrashPolicy.purgeCutoff(now))
+            deleteScans(expired)
+            expired.size
+        }
 
     suspend fun delete(scan: ScanDocument) = withContext(Dispatchers.IO) {
         deleteScanFiles(scan)

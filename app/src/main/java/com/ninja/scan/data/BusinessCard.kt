@@ -21,4 +21,8 @@ data class BusinessCard(
     val thumbnailPath: String? = null,
     /** Drive file id of the backed-up photo, once uploaded. */
     val photoDriveFileId: String? = null,
+    /** Where or when the user met this person, e.g. "MIECC expo". */
+    val metAt: String = "",
+    /** When to be reminded to follow up (epoch millis), or null for no reminder. */
+    val followUpAt: Long? = null,
 )

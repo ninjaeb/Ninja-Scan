@@ -14,6 +14,9 @@
     <!-- Uploading backups to Google Drive -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Business-card follow-up reminders (Android 13+ asks at the moment a reminder is set) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <!-- Saving scanned pages as images to the device gallery pre-scoped-storage -->
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
@@ -49,7 +52,22 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
+
+        <receiver
+            android:name=".widget.QuickScanWidget"
+            android:exported="false"
+            android:label="@string/widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/quick_scan_widget_info" />
+        </receiver>
 
         <activity
             android:name=".viewer.PdfViewerActivity"
@@ -76,6 +94,12 @@
             android:theme="@style/Theme.DocScanner" />
 
         <activity
+            android:name=".trash.TrashActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|density"
+            android:exported="false"
+            android:theme="@style/Theme.DocScanner" />
+
+        <activity
             android:name=".security.AppLockActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|density"
             android:exported="false"
@@ -84,7 +108,7 @@
         <!-- Ask Play services to download the scanner and OCR modules at install time -->
         <meta-data
             android:name="com.google.mlkit.vision.DEPENDENCIES"
-            android:value="document_ui,ocr,barcode_ui" />
+            android:value="document_ui,ocr,barcode_ui,langid" />
 
         <!-- Share/export scanned files to other apps (Drive, Dropbox, mail, ...) -->
         <provider

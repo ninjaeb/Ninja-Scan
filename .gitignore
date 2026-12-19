@@ -16,3 +16,4 @@ local.properties
 app/keystore.properties
 app/release/
 app/build/
+.kotlin/

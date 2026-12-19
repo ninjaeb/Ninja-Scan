@@ -207,6 +207,11 @@ class DriveBackupWorker(
                 watermarkBaked = false,
                 ocrText = scan.ocrText,
                 isIdCard = scan.isIdCard,
+                receiptMerchant = scan.receiptMerchant,
+                receiptDate = scan.receiptDate,
+                receiptTotalCents = scan.receiptTotalCents,
+                receiptTaxCents = scan.receiptTaxCents,
+                receiptCurrency = scan.receiptCurrency,
             )
         }
         val cards = app.repository.getAllCards().map { card ->

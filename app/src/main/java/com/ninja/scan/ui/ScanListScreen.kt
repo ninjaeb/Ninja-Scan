@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.Edit
@@ -86,7 +87,11 @@ import coil.compose.AsyncImage
 import com.ninja.scan.R
 import com.ninja.scan.data.DocumentTag
 import com.ninja.scan.data.ScanDocument
+import com.ninja.scan.util.TRASH_RETENTION_DAYS
 import com.ninja.scan.util.QrContent
+import kotlinx.coroutines.delay
+import com.ninja.scan.security.AppLock
+import com.ninja.scan.util.QuickAction
 import com.ninja.scan.util.SmartNamer
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import com.ninja.scan.drive.DriveBackup
@@ -95,12 +100,15 @@ import android.text.format.Formatter
 import androidx.compose.ui.platform.LocalContext
 import java.io.File
 import kotlin.math.abs
+import kotlinx.coroutines.launch
 
 private const val HINT_KEY_DOCUMENTS = "documents"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ScanListScreen(
+    quickAction: QuickAction?,
+    onQuickActionHandled: () -> Unit,
     scans: List<ScanDocument>,
     searchQuery: String,
     documentTags: List<DocumentTag>,
@@ -113,7 +121,7 @@ fun ScanListScreen(
     backupProgress: SyncProgress?,
     isDarkTheme: Boolean,
     onToggleTheme: () -> Unit,
-    onConfirmScanDetails: (ScanDocument, String, List<Long>) -> Unit,
+    onConfirmScanDetails: (ScanDocument, String, List<Long>, String?) -> Unit,
     onDismissScanDetails: () -> Unit,
     onSearchQueryChange: (String) -> Unit,
     onTagFilterChange: (Long?) -> Unit,
@@ -136,6 +144,7 @@ fun ScanListScreen(
     onShareLongImageMulti: (List<ScanDocument>) -> Unit,
     onShareSeparatePdfsMulti: (List<ScanDocument>) -> Unit,
     onSaveToCloud: (ScanDocument) -> Unit,
+    onExportReceipts: (List<ScanDocument>) -> Unit,
     onRename: (ScanDocument, String) -> Unit,
     onToggleScanTag: (ScanDocument, DocumentTag, Boolean) -> Unit,
     onCreateTag: (String, String, String) -> Unit,
@@ -157,7 +166,7 @@ fun ScanListScreen(
         SaveDetailsDialog(
             scan = scan,
             documentTags = documentTags,
-            onConfirm = { title, tagIds -> onConfirmScanDetails(scan, title, tagIds) },
+            onConfirm = { title, tagIds, newFolder -> onConfirmScanDetails(scan, title, tagIds, newFolder) },
             onDismiss = onDismissScanDetails,
             onRequestCreateTag = { creatingTag = true },
         )
@@ -178,10 +187,36 @@ fun ScanListScreen(
     var deletingScans by remember { mutableStateOf<List<ScanDocument>?>(null) }
     BackHandler(enabled = selectionActive) { selectedIds.clear() }
 
+    val context = LocalContext.current
     var showAddSheet by remember { mutableStateOf(false) }
     var qrResult by remember { mutableStateOf<QrContent?>(null) }
 
-    val context = LocalContext.current
+    fun startQrScan() {
+        // Google's code scanner needs no camera permission and shows
+        // its own UI; cancelling it just returns here.
+        GmsBarcodeScanning.getClient(context).startScan()
+            .addOnSuccessListener { barcode ->
+                barcode.rawValue?.let { qrResult = QrContent.classify(it) }
+            }
+            .addOnFailureListener {
+                Toast.makeText(context, R.string.qr_scan_failed, Toast.LENGTH_SHORT).show()
+            }
+    }
+
+    // A launcher shortcut or the widget asked for a scan. Wait out the app-lock
+    // screen first, so a scan can't be started over it without unlocking.
+    LaunchedEffect(quickAction) {
+        val action = quickAction ?: return@LaunchedEffect
+        while (AppLock.lockActivityShowing) delay(200)
+        onQuickActionHandled()
+        when (action) {
+            QuickAction.ScanDocument -> onScanClick()
+            QuickAction.ScanCard -> onScanCardClick()
+            QuickAction.ScanQr -> startQrScan()
+        }
+    }
+    val qrScope = androidx.compose.runtime.rememberCoroutineScope()
+
     var viewingRecoveryKey by remember { mutableStateOf(false) }
     var showLongPressHint by remember {
         mutableStateOf(!HintPrefs.isDismissed(context, HINT_KEY_DOCUMENTS))
@@ -234,6 +269,19 @@ fun ScanListScreen(
                                     tint = ActionGreen,
                                 )
                             }
+                        }
+                        IconButton(
+                            onClick = {
+                                val picked = scans.filter { it.id in selectedIds }
+                                selectedIds.clear()
+                                onExportReceipts(picked)
+                            },
+                        ) {
+                            Icon(
+                                Icons.Filled.Receipt,
+                                contentDescription = stringResource(R.string.export_receipts),
+                                tint = EditAmber,
+                            )
                         }
                         IconButton(
                             onClick = {
@@ -489,7 +537,7 @@ fun ScanListScreen(
         AlertDialog(
             onDismissRequest = { deletingScan = null },
             title = { Text(stringResource(R.string.delete_dialog_title)) },
-            text = { Text(stringResource(R.string.delete_dialog_body, scan.title)) },
+            text = { Text(stringResource(R.string.delete_dialog_body, scan.title, TRASH_RETENTION_DAYS)) },
             confirmButton = {
                 TextButton(onClick = { deletingScan = null; onDelete(scan) }) {
                     Text(stringResource(R.string.delete))
@@ -507,7 +555,7 @@ fun ScanListScreen(
         AlertDialog(
             onDismissRequest = { deletingScans = null },
             title = { Text(stringResource(R.string.delete_scans_dialog_title)) },
-            text = { Text(stringResource(R.string.delete_scans_dialog_body, list.size)) },
+            text = { Text(stringResource(R.string.delete_scans_dialog_body, list.size, TRASH_RETENTION_DAYS)) },
             confirmButton = {
                 TextButton(onClick = {
                     deletingScans = null
@@ -575,22 +623,30 @@ fun ScanListScreen(
             onScanIdCard = { showAddSheet = false; onScanIdCardClick() },
             onImportPdf = { showAddSheet = false; onImportPdfClick() },
             onImportImages = { showAddSheet = false; onImportImagesClick() },
-            onScanQr = {
-                showAddSheet = false
-                // Google's code scanner needs no camera permission and shows
-                // its own UI; cancelling it just returns here.
-                GmsBarcodeScanning.getClient(context).startScan()
-                    .addOnSuccessListener { barcode ->
-                        barcode.rawValue?.let { qrResult = QrContent.classify(it) }
-                    }
-                    .addOnFailureListener {
-                        Toast.makeText(context, R.string.qr_scan_failed, Toast.LENGTH_SHORT).show()
-                    }
-            },
+            onScanQr = { showAddSheet = false; startQrScan() },
         )
     }
 
-    qrResult?.let { QrResultDialog(content = it, onDismiss = { qrResult = null }) }
+    qrResult?.let {
+        QrResultDialog(
+            content = it,
+            onDismiss = { qrResult = null },
+            onSaveContact = { card ->
+                val app = context.applicationContext as com.ninja.scan.DocScannerApp
+                qrScope.launch {
+                    val (saved, merged) = app.repository.saveScannedContact(card)
+                    Toast.makeText(
+                        context,
+                        context.getString(
+                            if (merged) R.string.qr_contact_updated else R.string.qr_contact_saved,
+                            saved.name.ifBlank { saved.company },
+                        ),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+            },
+        )
+    }
 
     if (viewingRecoveryKey) {
         DriveBackup.currentRecoveryKey(context)?.let { code ->
@@ -605,7 +661,7 @@ fun ScanListScreen(
 private fun SaveDetailsDialog(
     scan: ScanDocument,
     documentTags: List<DocumentTag>,
-    onConfirm: (title: String, tagIds: List<Long>) -> Unit,
+    onConfirm: (title: String, tagIds: List<Long>, newFolderTitle: String?) -> Unit,
     onDismiss: () -> Unit,
     onRequestCreateTag: () -> Unit,
 ) {
@@ -622,8 +678,18 @@ private fun SaveDetailsDialog(
     var titleField by remember(scan.id) {
         mutableStateOf(TextFieldValue(initialTitle, selection = TextRange(0, initialTitle.length)))
     }
+    // Smart folder: a recognised document type ("Invoice") is filed under the
+    // folder of that name. An existing folder is simply pre-selected; otherwise
+    // a chip offers to create it. Either can be switched off before saving.
+    val detectedType = remember(scan.id) { SmartNamer.detectType(scan.ocrText) }
+    val matchingTag = remember(scan.id, documentTags) {
+        detectedType?.let { type -> documentTags.firstOrNull { it.title.equals(type, ignoreCase = true) } }
+    }
+    var fileInNewFolder by remember(scan.id) { mutableStateOf(true) }
     // A freshly saved scan starts with no tags, so this only ever grows.
-    var selectedTagIds by remember(scan.id) { mutableStateOf<Set<Long>>(emptySet()) }
+    var selectedTagIds by remember(scan.id) {
+        mutableStateOf<Set<Long>>(setOfNotNull(matchingTag?.id))
+    }
     val nameFocusRequester = remember { FocusRequester() }
 
     AlertDialog(
@@ -672,6 +738,13 @@ private fun SaveDetailsDialog(
                             },
                         )
                     }
+                    if (detectedType != null && matchingTag == null) {
+                        LongPressableChip(
+                            label = stringResource(R.string.smart_folder_new, detectedType),
+                            selected = fileInNewFolder,
+                            onClick = { fileInNewFolder = !fileInNewFolder },
+                        )
+                    }
                     AssistChip(
                         onClick = onRequestCreateTag,
                         leadingIcon = {
@@ -684,7 +757,8 @@ private fun SaveDetailsDialog(
         },
         confirmButton = {
             TextButton(onClick = {
-                onConfirm(titleField.text, selectedTagIds.toList())
+                val newFolder = detectedType.takeIf { matchingTag == null && fileInNewFolder }
+                onConfirm(titleField.text, selectedTagIds.toList(), newFolder)
             }) {
                 Text(stringResource(R.string.save))
             }

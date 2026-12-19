@@ -13,7 +13,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         Tag::class, CardTagCrossRef::class,
         DocumentTag::class, ScanTagCrossRef::class,
     ],
-    version = 14,
+    version = 15,
     exportSchema = false,
 )
 abstract class ScanDatabase : RoomDatabase() {
@@ -315,6 +315,21 @@ abstract class ScanDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_14_15 = object : Migration(14, 15) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // Nullable columns carry no DEFAULT, matching the entity so
+                // Room's post-migration schema check passes.
+                db.execSQL("ALTER TABLE scans ADD COLUMN deletedAt INTEGER")
+                db.execSQL("ALTER TABLE scans ADD COLUMN receiptMerchant TEXT")
+                db.execSQL("ALTER TABLE scans ADD COLUMN receiptDate INTEGER")
+                db.execSQL("ALTER TABLE scans ADD COLUMN receiptTotalCents INTEGER")
+                db.execSQL("ALTER TABLE scans ADD COLUMN receiptTaxCents INTEGER")
+                db.execSQL("ALTER TABLE scans ADD COLUMN receiptCurrency TEXT")
+                db.execSQL("ALTER TABLE business_cards ADD COLUMN metAt TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE business_cards ADD COLUMN followUpAt INTEGER")
+            }
+        }
+
         @Volatile
         private var instance: ScanDatabase? = null
 
@@ -329,7 +344,7 @@ abstract class ScanDatabase : RoomDatabase() {
                         MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4,
                         MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8,
                         MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12,
-                        MIGRATION_12_13, MIGRATION_13_14,
+                        MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15,
                     )
                     .build()
                     .also { instance = it }

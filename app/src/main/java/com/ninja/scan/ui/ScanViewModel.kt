@@ -27,6 +27,8 @@ sealed interface ScanEvent {
     data class Error(val message: String) : ScanEvent
     /** A long operation (merge/split) just started; shown as a brief toast, not a queued snackbar. */
     data object Working : ScanEvent
+    /** Scans were moved to the recycle bin; the UI offers an Undo that restores [ids]. */
+    data class MovedToBin(val ids: List<Long>) : ScanEvent
     data object Exported : ScanEvent
     data object ExportFailed : ScanEvent
     data object DriveBackupEnabled : ScanEvent
@@ -194,13 +196,19 @@ class ScanViewModel(private val repository: ScanRepository) : ViewModel() {
         _justSaved.value = null
     }
 
-    fun confirmScanDetails(scan: ScanDocument, title: String, tagIds: List<Long>) {
+    /**
+     * [newFolderTitle] is a smart-folder suggestion whose folder doesn't exist
+     * yet: it is created (or reused if it appeared since) and the scan filed in it.
+     */
+    fun confirmScanDetails(scan: ScanDocument, title: String, tagIds: List<Long>, newFolderTitle: String?) {
         _justSaved.value = null
         viewModelScope.launch {
             repository.rename(scan, title)
+            val allTagIds = if (newFolderTitle == null) tagIds
+            else (tagIds + repository.findOrCreateDocumentTag(newFolderTitle).id).distinct()
             // A freshly saved scan starts with zero tags, so every id here is
             // a straight "add" — never a toggle-off.
-            for (tagId in tagIds) repository.toggleScanTag(scan.id, tagId, false)
+            for (tagId in allTagIds) repository.toggleScanTag(scan.id, tagId, false)
         }
     }
 
@@ -210,6 +218,22 @@ class ScanViewModel(private val repository: ScanRepository) : ViewModel() {
 
     fun requestExport(scan: ScanDocument) {
         pendingExport = scan
+    }
+
+    private var pendingReceipts: List<ScanDocument> = emptyList()
+
+    fun requestReceiptsExport(scans: List<ScanDocument>) {
+        pendingReceipts = scans
+    }
+
+    fun onReceiptsDestination(destination: android.net.Uri?) {
+        val scans = pendingReceipts
+        pendingReceipts = emptyList()
+        if (destination == null || scans.isEmpty()) return
+        viewModelScope.launch {
+            val ok = repository.exportReceiptsXlsx(scans, destination)
+            _events.emit(if (ok) ScanEvent.Exported else ScanEvent.ExportFailed)
+        }
     }
 
     fun onExportDestination(destination: android.net.Uri?) {
@@ -226,12 +250,19 @@ class ScanViewModel(private val repository: ScanRepository) : ViewModel() {
         viewModelScope.launch { repository.rename(scan, title) }
     }
 
-    fun delete(scan: ScanDocument) {
-        viewModelScope.launch { repository.delete(scan) }
-    }
+    /** Deleting from the library moves to the recycle bin; it is recoverable. */
+    fun delete(scan: ScanDocument) = deleteScans(listOf(scan))
 
     fun deleteScans(scans: List<ScanDocument>) {
-        viewModelScope.launch { repository.deleteScans(scans) }
+        if (scans.isEmpty()) return
+        viewModelScope.launch {
+            repository.moveToTrash(scans)
+            _events.emit(ScanEvent.MovedToBin(scans.map { it.id }))
+        }
+    }
+
+    fun restoreFromBin(ids: List<Long>) {
+        viewModelScope.launch { repository.restoreFromTrash(ids) }
     }
 
     companion object {

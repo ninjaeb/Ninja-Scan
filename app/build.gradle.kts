@@ -105,6 +105,9 @@ dependencies {
 
     // ML Kit text recognition (on-device, via Play services): searchable scans
     implementation(libs.mlkit.text.recognition)
+    // On-device translation: the text never leaves the phone, only the language packs download.
+    implementation(libs.mlkit.translate)
+    implementation(libs.mlkit.language.id)
 
     // Google code scanner: QR / barcode scanning with no camera permission needed
     implementation(libs.play.services.code.scanner)

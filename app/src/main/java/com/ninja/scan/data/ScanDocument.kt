@@ -39,4 +39,17 @@ data class ScanDocument(
      * (see PdfEditor's isIdCard parameter).
      */
     val isIdCard: Boolean = false,
+    /**
+     * When the scan was moved to the recycle bin (epoch millis), or null for a
+     * normal document. Trashed scans keep their files until they are restored
+     * or purged after [ScanRepository.TRASH_RETENTION_DAYS] days.
+     */
+    val deletedAt: Long? = null,
+    /** Receipt fields the user confirmed or edited; null means "not saved, parse the OCR text". */
+    val receiptMerchant: String? = null,
+    val receiptDate: Long? = null,
+    /** Amounts are kept in the smallest currency unit (sen/cents) to avoid float error. */
+    val receiptTotalCents: Long? = null,
+    val receiptTaxCents: Long? = null,
+    val receiptCurrency: String? = null,
 )

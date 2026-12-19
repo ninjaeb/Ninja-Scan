@@ -42,7 +42,10 @@ import androidx.compose.material.icons.filled.BrandingWatermark
 import androidx.compose.material.icons.filled.CallSplit
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Brush
+import androidx.compose.material.icons.filled.Compress
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Draw
@@ -103,7 +106,10 @@ import com.ninja.scan.ui.FolderIndigo
 import com.ninja.scan.ui.HintPrefs
 import com.ninja.scan.ui.LongPressHint
 import com.ninja.scan.ui.PagesShareSheet
+import com.ninja.scan.ui.AnnotateDocumentDialog
 import com.ninja.scan.ui.PasswordProtectDialog
+import com.ninja.scan.ui.ReceiptDetailsDialog
+import com.ninja.scan.ui.ReduceSizeDialog
 import com.ninja.scan.ui.ShareBlue
 import com.ninja.scan.ui.RecognizedTextDialog
 import com.ninja.scan.ui.ShareFormatSheet
@@ -175,7 +181,10 @@ private fun PdfViewerScreen(scanId: Long, onBack: () -> Unit) {
     var moreMenuOpen by remember { mutableStateOf(false) }
     var viewingText by remember { mutableStateOf(false) }
     var protectingPdf by remember { mutableStateOf(false) }
+    var reducingSize by remember { mutableStateOf(false) }
     var signing by remember { mutableStateOf(false) }
+    var annotating by remember { mutableStateOf(false) }
+    var editingReceipt by remember { mutableStateOf(false) }
     var signInitialPage by remember { mutableStateOf(0) }
     val listState = rememberLazyListState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -400,11 +409,41 @@ private fun PdfViewerScreen(scanId: Long, onBack: () -> Unit) {
                                     onClick = { moreMenuOpen = false; viewingText = true },
                                 )
                                 DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.receipt_details)) },
+                                    leadingIcon = {
+                                        Icon(Icons.Filled.Receipt, contentDescription = null, tint = EditAmber)
+                                    },
+                                    onClick = { moreMenuOpen = false; editingReceipt = true },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.reduce_size)) },
+                                    leadingIcon = {
+                                        Icon(Icons.Filled.Compress, contentDescription = null, tint = ActionGreen)
+                                    },
+                                    onClick = { moreMenuOpen = false; reducingSize = true },
+                                )
+                                DropdownMenuItem(
                                     text = { Text(stringResource(R.string.protect_pdf)) },
                                     leadingIcon = {
                                         Icon(Icons.Filled.Lock, contentDescription = null, tint = DestructiveRed)
                                     },
                                     onClick = { moreMenuOpen = false; protectingPdf = true },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.annotate_title)) },
+                                    // Same restriction as signing: an ID-card scan is one composite
+                                    // page over separate front/back originals, which a redaction
+                                    // couldn't reach, so the unredacted original would survive.
+                                    enabled = current?.isIdCard == false,
+                                    leadingIcon = {
+                                        Icon(Icons.Filled.Brush, contentDescription = null, tint = FolderIndigo)
+                                    },
+                                    onClick = {
+                                        moreMenuOpen = false
+                                        val hintRows = if (showLongPressHint) 1 else 0
+                                        signInitialPage = (listState.firstVisibleItemIndex - hintRows).coerceAtLeast(0)
+                                        annotating = true
+                                    },
                                 )
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.sign_document)) },
@@ -604,6 +643,45 @@ private fun PdfViewerScreen(scanId: Long, onBack: () -> Unit) {
         )
     }
 
+    if (editingReceipt && current != null) {
+        ReceiptDetailsDialog(
+            initial = app.repository.resolveReceipt(current),
+            onDismiss = { editingReceipt = false },
+            onSave = { receipt ->
+                editingReceipt = false
+                scope.launch {
+                    scan = app.repository.saveReceiptDetails(current, receipt)
+                    snackbarHostState.showSnackbar(context.getString(R.string.receipt_saved))
+                }
+            },
+        )
+    }
+
+    if (annotating && current != null) {
+        AnnotateDocumentDialog(
+            pdf = File(current.pdfPath),
+            pageCount = current.pageCount,
+            initialPage = signInitialPage,
+            onDismiss = { annotating = false },
+            onApply = { marksByPage ->
+                annotating = false
+                Toast.makeText(context, R.string.working, Toast.LENGTH_SHORT).show()
+                scope.launch {
+                    runCatching { app.repository.applyAnnotations(current, marksByPage) }
+                        .onSuccess {
+                            scan = it
+                            snackbarHostState.showSnackbar(context.getString(R.string.annotate_done))
+                        }
+                        .onFailure {
+                            snackbarHostState.showSnackbar(
+                                context.getString(R.string.edit_failed, it.message ?: "unknown error")
+                            )
+                        }
+                }
+            },
+        )
+    }
+
     if (signing && current != null) {
         SignDocumentDialog(
             pdf = File(current.pdfPath),
@@ -625,6 +703,17 @@ private fun PdfViewerScreen(scanId: Long, onBack: () -> Unit) {
                         )
                     }
                 }
+            },
+        )
+    }
+
+    if (reducingSize && current != null) {
+        ReduceSizeDialog(
+            currentBytes = current.sizeBytes,
+            onDismiss = { reducingSize = false },
+            onConfirm = { targetBytes ->
+                reducingSize = false
+                ShareActions.shareCompressedPdf(activity, current, targetBytes)
             },
         )
     }
