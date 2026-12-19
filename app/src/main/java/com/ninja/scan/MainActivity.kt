@@ -37,6 +37,7 @@ import com.ninja.scan.ui.SyncProgress
 import com.ninja.scan.ui.theme.DocScannerTheme
 import com.ninja.scan.ui.theme.LocalePrefs
 import com.ninja.scan.ui.theme.ThemePrefs
+import com.ninja.scan.util.ReviewPrompt
 import com.ninja.scan.util.ShareActions
 import com.ninja.scan.viewer.PdfViewerActivity
 import com.google.android.gms.auth.api.identity.Identity
@@ -189,6 +190,13 @@ class MainActivity : ComponentActivity() {
                         if (event is ScanEvent.Working) {
                             Toast.makeText(this@MainActivity, R.string.working, Toast.LENGTH_SHORT).show()
                             return@collect
+                        }
+                        // A freshly saved scan is the app doing its job — the
+                        // best moment to (occasionally) ask for a Play review.
+                        // ReviewPrompt throttles itself; this is a no-op most times.
+                        if (event is ScanEvent.Saved) {
+                            ReviewPrompt.recordHappyMoment(this@MainActivity)
+                            ReviewPrompt.maybeRequest(this@MainActivity)
                         }
                         val message = when (event) {
                             ScanEvent.Working -> return@collect
