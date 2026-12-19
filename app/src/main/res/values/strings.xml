@@ -215,4 +215,13 @@
     <string name="split_title">%1$s (pages %2$s)</string>
     <string name="split_created">Created “%1$s”</string>
     <string name="working">Working…</string>
+    <string name="sign_document">Sign document</string>
+    <string name="sign_draw_title">Draw your signature</string>
+    <string name="sign_draw_hint">Sign with your finger inside the box</string>
+    <string name="sign_next">Next</string>
+    <string name="sign_redraw">Redraw</string>
+    <string name="sign_apply">Sign</string>
+    <string name="sign_page">Page %1$d of %2$d</string>
+    <string name="sign_place_hint">Drag to move, pinch to resize</string>
+    <string name="sign_added">Signature added</string>
 </resources>

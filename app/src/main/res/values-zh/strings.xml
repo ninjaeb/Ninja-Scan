@@ -212,4 +212,13 @@
     <string name="split_title">%1$s（第 %2$s 页）</string>
     <string name="split_created">已创建“%1$s”</string>
     <string name="working">处理中…</string>
+    <string name="sign_document">签署文档</string>
+    <string name="sign_draw_title">绘制您的签名</string>
+    <string name="sign_draw_hint">请用手指在框内签名</string>
+    <string name="sign_next">下一步</string>
+    <string name="sign_redraw">重新绘制</string>
+    <string name="sign_apply">签署</string>
+    <string name="sign_page">第 %1$d 页，共 %2$d 页</string>
+    <string name="sign_place_hint">拖动移动，双指缩放大小</string>
+    <string name="sign_added">已添加签名</string>
 </resources>

@@ -54,6 +54,7 @@ class ScanRepository(
         const val OCR_RENDER_DIMENSION_PX = 1600
         const val ORIGINAL_MAX_DIMENSION_PX = 4096
         const val ORIGINAL_JPEG_QUALITY = 92
+        const val SIGNED_PAGE_DIMENSION_PX = 2480
         val CARD_COLUMNS = listOf(
             "Name", "Company", "Job Title", "Phone", "Email", "Website",
             "Address", "Notes", "Tags",
@@ -1182,6 +1183,50 @@ class ScanRepository(
         val saved = scan.copy(id = dao.insert(scan))
         enqueueBackupIfEnabled()
         saved
+    }
+
+    /**
+     * Flattens [signature] onto one page of [scan] (permanently — it becomes
+     * part of the page image) and rebuilds the PDF through the normal
+     * page-edit path, so thumbnails, OCR, originals and Drive backup stay in
+     * step. ID-card scans are rejected: their one PDF page is a composite of
+     * separately stored front/back originals.
+     */
+    suspend fun applySignature(
+        scan: ScanDocument,
+        pageIndex: Int,
+        signature: Bitmap,
+        centerX: Float,
+        centerY: Float,
+        widthFraction: Float,
+    ): ScanDocument = withContext(Dispatchers.IO) {
+        require(!scan.isIdCard) { "ID card scans can't be signed" }
+        val source = File(scan.pdfPath)
+        val pageCount = PdfEditor.pageCount(source)
+        require(pageIndex in 0 until pageCount) { "Page not found" }
+
+        val rendered = PdfEditor.renderPageFromFile(source, pageIndex, SIGNED_PAGE_DIMENSION_PX, 0)
+            ?: error("Could not read the page")
+        val page = if (rendered.isMutable) {
+            rendered
+        } else {
+            rendered.copy(Bitmap.Config.ARGB_8888, true).also { rendered.recycle() }
+        }
+        PdfEditor.drawSignature(page, signature, centerX, centerY, widthFraction)
+
+        val stamped = File(context.cacheDir, "signed_${System.currentTimeMillis()}.jpg")
+        try {
+            FileOutputStream(stamped).use {
+                page.compress(Bitmap.CompressFormat.JPEG, ORIGINAL_JPEG_QUALITY, it)
+            }
+            page.recycle()
+            val pages = List(pageCount) { index ->
+                if (index == pageIndex) EditPage.FromImage(Uri.fromFile(stamped)) else EditPage.FromPdf(index)
+            }
+            applyPageEdits(scan.id, pages, scan.watermark)
+        } finally {
+            stamped.delete()
+        }
     }
 
     /**

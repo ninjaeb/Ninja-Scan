@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -42,6 +43,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.Print
@@ -103,6 +105,7 @@ import com.ninja.scan.ui.PasswordProtectDialog
 import com.ninja.scan.ui.ShareBlue
 import com.ninja.scan.ui.RecognizedTextDialog
 import com.ninja.scan.ui.ShareFormatSheet
+import com.ninja.scan.ui.SignDocumentDialog
 import com.ninja.scan.ui.theme.DocScannerTheme
 import com.ninja.scan.ui.theme.LocalePrefs
 import com.ninja.scan.ui.theme.ThemePrefs
@@ -167,6 +170,9 @@ private fun PdfViewerScreen(scanId: Long, onBack: () -> Unit) {
     var moreMenuOpen by remember { mutableStateOf(false) }
     var viewingText by remember { mutableStateOf(false) }
     var protectingPdf by remember { mutableStateOf(false) }
+    var signing by remember { mutableStateOf(false) }
+    var signInitialPage by remember { mutableStateOf(0) }
+    val listState = rememberLazyListState()
     val snackbarHostState = remember { SnackbarHostState() }
 
     // Long-press a page thumbnail to pick several pages and export/share
@@ -395,6 +401,22 @@ private fun PdfViewerScreen(scanId: Long, onBack: () -> Unit) {
                                     },
                                     onClick = { moreMenuOpen = false; protectingPdf = true },
                                 )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.sign_document)) },
+                                    // ID-card scans are one composite page over separate
+                                    // front/back originals, so they can't be signed safely.
+                                    enabled = current?.isIdCard == false,
+                                    leadingIcon = {
+                                        Icon(Icons.Filled.Draw, contentDescription = null, tint = EditAmber)
+                                    },
+                                    onClick = {
+                                        moreMenuOpen = false
+                                        // The page at the top of the screen, allowing for the hint row.
+                                        val hintRows = if (showLongPressHint) 1 else 0
+                                        signInitialPage = (listState.firstVisibleItemIndex - hintRows).coerceAtLeast(0)
+                                        signing = true
+                                    },
+                                )
                             }
                         }
                     },
@@ -502,6 +524,7 @@ private fun PdfViewerScreen(scanId: Long, onBack: () -> Unit) {
                 LocalConfiguration.current.screenWidthDp.dp.roundToPx()
             }
             LazyColumn(
+                state = listState,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding)
@@ -562,6 +585,31 @@ private fun PdfViewerScreen(scanId: Long, onBack: () -> Unit) {
                         context.getString(R.string.save_images_failed)
                     }
                     snackbarHostState.showSnackbar(message)
+                }
+            },
+        )
+    }
+
+    if (signing && current != null) {
+        SignDocumentDialog(
+            pdf = File(current.pdfPath),
+            pageCount = current.pageCount,
+            initialPage = signInitialPage,
+            onDismiss = { signing = false },
+            onApply = { page, signature, centerX, centerY, widthFraction ->
+                signing = false
+                Toast.makeText(context, R.string.working, Toast.LENGTH_SHORT).show()
+                scope.launch {
+                    runCatching {
+                        app.repository.applySignature(current, page, signature, centerX, centerY, widthFraction)
+                    }.onSuccess {
+                        scan = it
+                        snackbarHostState.showSnackbar(context.getString(R.string.sign_added))
+                    }.onFailure {
+                        snackbarHostState.showSnackbar(
+                            context.getString(R.string.edit_failed, it.message ?: "unknown error")
+                        )
+                    }
                 }
             },
         )

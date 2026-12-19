@@ -120,6 +120,34 @@ object PdfEditor {
     }
 
     /**
+     * Draws [signature] (a transparent-background bitmap) onto the mutable
+     * [page] at the position described by [centerX]/[centerY]/[widthFraction]
+     * — the same [SignatureLayout] the sign dialog's preview uses.
+     */
+    fun drawSignature(
+        page: Bitmap,
+        signature: Bitmap,
+        centerX: Float,
+        centerY: Float,
+        widthFraction: Float,
+    ) {
+        val box = SignatureLayout.box(
+            centerX, centerY, widthFraction,
+            signatureAspect = signature.width.toFloat() / signature.height,
+            pageAspect = page.width.toFloat() / page.height,
+        )
+        val dst = android.graphics.RectF(
+            box.left * page.width,
+            box.top * page.height,
+            (box.left + box.width) * page.width,
+            (box.top + box.height) * page.height,
+        )
+        Canvas(page).drawBitmap(
+            signature, null, dst, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG),
+        )
+    }
+
+    /**
      * Concatenates every page of [sources], in order, into one new PDF at
      * [target] (each page re-rendered and re-encoded like [rebuildPdf]).
      * Returns the number of pages written.

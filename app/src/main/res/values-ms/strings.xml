@@ -212,4 +212,13 @@
     <string name="split_title">%1$s (halaman %2$s)</string>
     <string name="split_created">“%1$s” dicipta</string>
     <string name="working">Sedang diproses…</string>
+    <string name="sign_document">Tandatangan dokumen</string>
+    <string name="sign_draw_title">Lukis tandatangan anda</string>
+    <string name="sign_draw_hint">Tandatangan dengan jari anda di dalam kotak</string>
+    <string name="sign_next">Seterusnya</string>
+    <string name="sign_redraw">Lukis semula</string>
+    <string name="sign_apply">Tandatangan</string>
+    <string name="sign_page">Halaman %1$d daripada %2$d</string>
+    <string name="sign_place_hint">Seret untuk alih, cubit untuk ubah saiz</string>
+    <string name="sign_added">Tandatangan ditambah</string>
 </resources>
