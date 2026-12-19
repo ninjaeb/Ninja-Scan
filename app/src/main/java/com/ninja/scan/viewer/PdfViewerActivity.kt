@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.BrandingWatermark
 import androidx.compose.material.icons.filled.CallSplit
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Compress
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Lock
@@ -104,6 +105,7 @@ import com.ninja.scan.ui.HintPrefs
 import com.ninja.scan.ui.LongPressHint
 import com.ninja.scan.ui.PagesShareSheet
 import com.ninja.scan.ui.PasswordProtectDialog
+import com.ninja.scan.ui.ReduceSizeDialog
 import com.ninja.scan.ui.ShareBlue
 import com.ninja.scan.ui.RecognizedTextDialog
 import com.ninja.scan.ui.ShareFormatSheet
@@ -175,6 +177,7 @@ private fun PdfViewerScreen(scanId: Long, onBack: () -> Unit) {
     var moreMenuOpen by remember { mutableStateOf(false) }
     var viewingText by remember { mutableStateOf(false) }
     var protectingPdf by remember { mutableStateOf(false) }
+    var reducingSize by remember { mutableStateOf(false) }
     var signing by remember { mutableStateOf(false) }
     var signInitialPage by remember { mutableStateOf(0) }
     val listState = rememberLazyListState()
@@ -398,6 +401,13 @@ private fun PdfViewerScreen(scanId: Long, onBack: () -> Unit) {
                                         Icon(Icons.Filled.TextFields, contentDescription = null, tint = FolderIndigo)
                                     },
                                     onClick = { moreMenuOpen = false; viewingText = true },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.reduce_size)) },
+                                    leadingIcon = {
+                                        Icon(Icons.Filled.Compress, contentDescription = null, tint = ActionGreen)
+                                    },
+                                    onClick = { moreMenuOpen = false; reducingSize = true },
                                 )
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.protect_pdf)) },
@@ -625,6 +635,17 @@ private fun PdfViewerScreen(scanId: Long, onBack: () -> Unit) {
                         )
                     }
                 }
+            },
+        )
+    }
+
+    if (reducingSize && current != null) {
+        ReduceSizeDialog(
+            currentBytes = current.sizeBytes,
+            onDismiss = { reducingSize = false },
+            onConfirm = { targetBytes ->
+                reducingSize = false
+                ShareActions.shareCompressedPdf(activity, current, targetBytes)
             },
         )
     }

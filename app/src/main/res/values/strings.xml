@@ -237,4 +237,11 @@
     <string name="delete_forever">Delete forever</string>
     <string name="delete_forever_title">Delete permanently?</string>
     <string name="delete_forever_body">“%1$s” will be deleted for good. This can\'t be undone.</string>
+    <string name="reduce_size">Reduce file size</string>
+    <string name="reduce_size_current">Current size: %1$s</string>
+    <string name="reduce_size_custom">Custom</string>
+    <string name="reduce_size_custom_hint">Limit, e.g. 300 KB or 1.5 MB</string>
+    <string name="reduce_size_note">Pages are re-compressed to fit. Your original stays unchanged.</string>
+    <string name="reduce_size_share">Share smaller PDF</string>
+    <string name="reduce_size_not_reached">Couldn\'t reach that size. Shared the smallest version: %1$s.</string>
 </resources>

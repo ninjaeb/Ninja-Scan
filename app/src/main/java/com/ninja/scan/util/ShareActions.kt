@@ -35,6 +35,27 @@ object ShareActions {
         }
     }
 
+    /**
+     * Shares a copy of the PDF shrunk to fit under [targetBytes]. When it can't
+     * get that small, the smallest version is still shared and the user is told.
+     */
+    fun shareCompressedPdf(activity: ComponentActivity, scan: ScanDocument, targetBytes: Long) {
+        launchShare(activity, scan) { repository ->
+            val result = repository.prepareCompressedPdf(scan, targetBytes)
+            if (!result.reachedTarget) {
+                android.widget.Toast.makeText(
+                    activity,
+                    activity.getString(
+                        R.string.reduce_size_not_reached,
+                        android.text.format.Formatter.formatShortFileSize(activity, result.sizeBytes),
+                    ),
+                    android.widget.Toast.LENGTH_LONG,
+                ).show()
+            }
+            listOf(result.file) to "application/pdf"
+        }
+    }
+
     /** Shares the recognized text as a plain .txt file. */
     fun shareText(activity: ComponentActivity, scan: ScanDocument) {
         launchShare(activity, scan) { repository ->

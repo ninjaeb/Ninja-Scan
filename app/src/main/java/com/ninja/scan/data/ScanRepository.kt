@@ -21,8 +21,11 @@ import com.ninja.scan.util.CardParser
 import com.ninja.scan.util.EditPage
 import com.ninja.scan.util.DocxWriter
 import com.ninja.scan.util.ImageOptimizer
+import com.ninja.scan.util.JpegPdfWriter
 import com.ninja.scan.util.OcrLayout
 import com.ninja.scan.util.PageRanges
+import com.ninja.scan.util.CompressedPdf
+import com.ninja.scan.util.CompressionPlanner
 import com.ninja.scan.util.PdfEditor
 import com.ninja.scan.util.TrashPolicy
 import com.ninja.scan.util.VcardWriter
@@ -644,6 +647,74 @@ class ScanRepository(
                 ) > 0
             ) { "Could not prepare the document" }
             target
+        }
+
+    /**
+     * Builds a copy of the scan (watermarked if set) shrunk to fit under
+     * [targetBytes], for upload portals with size limits. Walks
+     * [CompressionPlanner.steps] from gentlest to harshest, re-rendering the
+     * pages at each step, and keeps the first result that fits; when even the
+     * harshest step is too big it returns that smallest result with
+     * `reachedTarget = false`. A document already under the limit is shared
+     * as-is rather than being degraded for nothing.
+     */
+    suspend fun prepareCompressedPdf(scan: ScanDocument, targetBytes: Long): CompressedPdf =
+        withContext(Dispatchers.IO) {
+            val source = File(scan.pdfPath)
+            val target = File(shareDir, "${pdfShareBaseName(scan)}-small.pdf")
+            val watermark = scan.watermark?.takeIf { it.isNotBlank() }
+            val pageCount = PdfEditor.pageCount(source)
+            require(pageCount > 0) { "Could not read the document" }
+
+            if (source.length() <= targetBytes && watermark == null) {
+                source.copyTo(target, overwrite = true)
+                return@withContext CompressedPdf(target, target.length(), true)
+            }
+
+            var best: CompressedPdf? = null
+            for (step in CompressionPlanner.steps) {
+                val attempt = File(shareDir, "${target.nameWithoutExtension}.attempt.pdf")
+                val writer = JpegPdfWriter(attempt)
+                var total = 0L
+                var aborted = false
+                for (index in 0 until pageCount) {
+                    var bitmap = PdfEditor.renderPageFromFile(source, index, step.maxDimensionPx, 0)
+                        ?: continue
+                    if (watermark != null) {
+                        if (!bitmap.isMutable) {
+                            val copy = bitmap.copy(Bitmap.Config.ARGB_8888, true)
+                            bitmap.recycle()
+                            bitmap = copy
+                        }
+                        PdfEditor.applyWatermark(bitmap, watermark, scan.isIdCard)
+                    }
+                    val jpeg = ImageOptimizer.toJpeg(bitmap, step.jpegQuality)
+                    writer.addPage(jpeg, bitmap.width, bitmap.height)
+                    bitmap.recycle()
+                    total += jpeg.size
+                    // The image data alone already exceeds the limit: this
+                    // step can't fit, so don't waste time on the other pages
+                    // unless this is the last resort.
+                    if (total > targetBytes && step != CompressionPlanner.steps.last()) {
+                        aborted = true
+                        break
+                    }
+                }
+                writer.finish()
+                if (aborted) {
+                    attempt.delete()
+                    continue
+                }
+                val size = attempt.length()
+                if (size <= targetBytes || step == CompressionPlanner.steps.last()) {
+                    attempt.copyTo(target, overwrite = true)
+                    attempt.delete()
+                    best = CompressedPdf(target, target.length(), size <= targetBytes)
+                    break
+                }
+                attempt.delete()
+            }
+            checkNotNull(best) { "Could not shrink the document" }
         }
 
     /** Writes the scan's recognized (OCR) text to a named .txt file for sharing. */
