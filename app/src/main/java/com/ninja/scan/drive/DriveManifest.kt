@@ -27,6 +27,11 @@ internal object DriveManifest {
         val ocrText: String,
         /** True for a front+back ID card scan — see ScanDocument.isIdCard. */
         val isIdCard: Boolean = false,
+        val receiptMerchant: String? = null,
+        val receiptDate: Long? = null,
+        val receiptTotalCents: Long? = null,
+        val receiptTaxCents: Long? = null,
+        val receiptCurrency: String? = null,
     )
 
     data class CardEntry(val key: String, val card: BusinessCard, val tagTitles: List<String> = emptyList())
@@ -69,6 +74,11 @@ internal object DriveManifest {
                     .put("watermarkBaked", entry.watermarkBaked)
                     .put("ocrText", entry.ocrText)
                     .put("isIdCard", entry.isIdCard)
+                    .put("receiptMerchant", entry.receiptMerchant ?: JSONObject.NULL)
+                    .put("receiptDate", entry.receiptDate ?: JSONObject.NULL)
+                    .put("receiptTotalCents", entry.receiptTotalCents ?: JSONObject.NULL)
+                    .put("receiptTaxCents", entry.receiptTaxCents ?: JSONObject.NULL)
+                    .put("receiptCurrency", entry.receiptCurrency ?: JSONObject.NULL)
             )
         }
         root.put("scans", scans)
@@ -89,6 +99,8 @@ internal object DriveManifest {
                     .put("tagTitles", JSONArray(entry.tagTitles))
                     .put("createdAt", card.createdAt)
                     .put("photoDriveFileId", card.photoDriveFileId ?: JSONObject.NULL)
+                    .put("metAt", card.metAt)
+                    .put("followUpAt", card.followUpAt ?: JSONObject.NULL)
             )
         }
         root.put("cards", cards)
@@ -133,6 +145,11 @@ internal object DriveManifest {
                     watermarkBaked = scan.optBoolean("watermarkBaked", false),
                     ocrText = scan.optString("ocrText"),
                     isIdCard = scan.optBoolean("isIdCard", false),
+                    receiptMerchant = scan.optStringOrNull("receiptMerchant"),
+                    receiptDate = scan.optLongOrNull("receiptDate"),
+                    receiptTotalCents = scan.optLongOrNull("receiptTotalCents"),
+                    receiptTaxCents = scan.optLongOrNull("receiptTaxCents"),
+                    receiptCurrency = scan.optStringOrNull("receiptCurrency"),
                 )
             )
         }
@@ -154,6 +171,8 @@ internal object DriveManifest {
                         notes = card.optString("notes"),
                         createdAt = card.optLong("createdAt"),
                         photoDriveFileId = card.optStringOrNull("photoDriveFileId"),
+                        metAt = card.optString("metAt"),
+                        followUpAt = card.optLongOrNull("followUpAt"),
                     ),
                     tagTitles = titlesArray(card, "tagTitles"),
                 )
@@ -190,6 +209,9 @@ internal object DriveManifest {
      */
     fun pickFreshest(candidates: List<Content?>): Content? =
         candidates.filterNotNull().maxByOrNull { it.updatedAt }
+
+    private fun JSONObject.optLongOrNull(key: String): Long? =
+        if (has(key) && !isNull(key)) optLong(key) else null
 
     private fun JSONObject.optStringOrNull(key: String): String? =
         if (isNull(key)) null else optString(key).takeIf { it.isNotEmpty() }

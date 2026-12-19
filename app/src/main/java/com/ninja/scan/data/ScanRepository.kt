@@ -160,6 +160,11 @@ class ScanRepository(
             watermark = if (entry?.watermarkBaked == true) null else entry?.watermark,
             originalsDir = null,
             isIdCard = entry?.isIdCard ?: false,
+            receiptMerchant = entry?.receiptMerchant,
+            receiptDate = entry?.receiptDate,
+            receiptTotalCents = entry?.receiptTotalCents,
+            receiptTaxCents = entry?.receiptTaxCents,
+            receiptCurrency = entry?.receiptCurrency,
         )
         val newId = dao.insert(scan)
         for (title in entry?.tagTitles.orEmpty()) {
@@ -187,6 +192,11 @@ class ScanRepository(
             isIdCard = scan.isIdCard || entry.isIdCard,
             watermark = scan.watermark
                 ?: entry.watermark.takeIf { !entry.watermarkBaked },
+            receiptMerchant = scan.receiptMerchant ?: entry.receiptMerchant,
+            receiptDate = scan.receiptDate ?: entry.receiptDate,
+            receiptTotalCents = scan.receiptTotalCents ?: entry.receiptTotalCents,
+            receiptTaxCents = scan.receiptTaxCents ?: entry.receiptTaxCents,
+            receiptCurrency = scan.receiptCurrency ?: entry.receiptCurrency,
         )
         if (updated != scan) dao.update(updated)
         // Fill-only, mirroring the scalar fields above: only seed tags from
