@@ -81,7 +81,8 @@ object SmartNamer {
         return (if (lastSpace > MAX_HEADLINE_CHARS / 2) cut.take(lastSpace) else cut).trimEnd()
     }
 
-    private fun detectType(ocrText: String): String? {
+    /** The kind of document the text opens with ("Invoice", "Contract", ...), or null when unclear. */
+    fun detectType(ocrText: String): String? {
         val head = ocrText.take(TYPE_SEARCH_CHARS).lowercase()
         return documentTypes.firstOrNull { (pattern, _) -> pattern.containsMatchIn(head) }?.second
     }

@@ -28,6 +28,7 @@ import com.ninja.scan.util.ImageOptimizer
 import com.ninja.scan.util.JpegPdfWriter
 import com.ninja.scan.util.OcrLayout
 import com.ninja.scan.util.PageRanges
+import com.ninja.scan.util.SmartFolders
 import com.ninja.scan.util.CompressedPdf
 import com.ninja.scan.util.CompressionPlanner
 import com.ninja.scan.util.PageMark
@@ -362,6 +363,36 @@ class ScanRepository(
         )
         enqueueBackupIfEnabled()
         return DocumentTag(id, title.trim(), description.trim(), color)
+    }
+
+    /** The folder (tag) called [title], matched case-insensitively, created if there isn't one. */
+    suspend fun findOrCreateDocumentTag(title: String): DocumentTag {
+        val clean = title.trim()
+        val tags = scanTagDao.getAll()
+        tags.firstOrNull { it.title.equals(clean, ignoreCase = true) }?.let { return it }
+        return createDocumentTag(clean, "", FolderColors.next(tags.size))
+    }
+
+    /** Which untagged documents could be filed under which folder, without changing anything. */
+    suspend fun previewSmartFolders(): Map<String, List<Long>> = withContext(Dispatchers.IO) {
+        val tagged = scanTagDao.getAllScanTagRows().mapTo(HashSet()) { it.scanId }
+        SmartFolders.plan(
+            dao.getAllActive().map { SmartFolders.Candidate(it.id, it.ocrText, it.id in tagged) }
+        )
+    }
+
+    /** Files the documents of [plan] under their folders; returns how many were filed. */
+    suspend fun applySmartFolders(plan: Map<String, List<Long>>): Int = withContext(Dispatchers.IO) {
+        var filed = 0
+        for ((type, scanIds) in plan) {
+            val tag = findOrCreateDocumentTag(type)
+            for (scanId in scanIds) {
+                scanTagDao.addScanTag(ScanTagCrossRef(scanId, tag.id))
+                filed++
+            }
+        }
+        if (filed > 0) enqueueBackupIfEnabled()
+        filed
     }
 
     suspend fun updateDocumentTag(tag: DocumentTag) {

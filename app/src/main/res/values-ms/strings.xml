@@ -296,4 +296,11 @@
     <string name="shortcut_scan_qr_short">Kod QR</string>
     <string name="widget_label">Imbasan pantas Ninja Scan</string>
     <string name="widget_description">Mula mengimbas dokumen, kad perniagaan atau kod QR dari skrin utama anda.</string>
+    <string name="smart_folder_new">Folder baharu: %1$s</string>
+    <string name="smart_sort_action">Susun dokumen ke dalam folder</string>
+    <string name="smart_sort_none">Tiada apa untuk disusun: setiap dokumen sudah ada folder, atau jenisnya tidak jelas.</string>
+    <string name="smart_sort_title">Susun ke dalam folder?</string>
+    <string name="smart_sort_body">%1$d dokumen tanpa folder kelihatan seperti jenis ini. Setiap satu akan difailkan dalam folder bernama itu, dicipta jika perlu.</string>
+    <string name="smart_sort_apply">Susun</string>
+    <string name="smart_sort_done">%1$d dokumen difailkan</string>
 </resources>

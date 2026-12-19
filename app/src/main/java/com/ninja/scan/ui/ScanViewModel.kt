@@ -196,13 +196,19 @@ class ScanViewModel(private val repository: ScanRepository) : ViewModel() {
         _justSaved.value = null
     }
 
-    fun confirmScanDetails(scan: ScanDocument, title: String, tagIds: List<Long>) {
+    /**
+     * [newFolderTitle] is a smart-folder suggestion whose folder doesn't exist
+     * yet: it is created (or reused if it appeared since) and the scan filed in it.
+     */
+    fun confirmScanDetails(scan: ScanDocument, title: String, tagIds: List<Long>, newFolderTitle: String?) {
         _justSaved.value = null
         viewModelScope.launch {
             repository.rename(scan, title)
+            val allTagIds = if (newFolderTitle == null) tagIds
+            else (tagIds + repository.findOrCreateDocumentTag(newFolderTitle).id).distinct()
             // A freshly saved scan starts with zero tags, so every id here is
             // a straight "add" — never a toggle-off.
-            for (tagId in tagIds) repository.toggleScanTag(scan.id, tagId, false)
+            for (tagId in allTagIds) repository.toggleScanTag(scan.id, tagId, false)
         }
     }
 

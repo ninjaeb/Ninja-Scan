@@ -296,4 +296,11 @@
     <string name="shortcut_scan_qr_short">二维码</string>
     <string name="widget_label">Ninja Scan 快速扫描</string>
     <string name="widget_description">从主屏幕直接开始扫描文档、名片或二维码。</string>
+    <string name="smart_folder_new">新文件夹：%1$s</string>
+    <string name="smart_sort_action">按类型整理文档到文件夹</string>
+    <string name="smart_sort_none">没有需要整理的文档：每份文档都已在文件夹中，或无法判断类型。</string>
+    <string name="smart_sort_title">整理到文件夹？</string>
+    <string name="smart_sort_body">%1$d 份未归类的文档看起来属于以下类型。每份将归入同名文件夹，必要时会新建。</string>
+    <string name="smart_sort_apply">整理</string>
+    <string name="smart_sort_done">已归类 %1$d 份文档</string>
 </resources>

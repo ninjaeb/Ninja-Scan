@@ -19,6 +19,9 @@ interface ScanDao {
     )
     fun search(query: String): Flow<List<ScanDocument>>
 
+    @Query("SELECT * FROM scans WHERE deletedAt IS NULL")
+    suspend fun getAllActive(): List<ScanDocument>
+
     @Query("SELECT * FROM scans WHERE id = :id")
     suspend fun getById(id: Long): ScanDocument?
 

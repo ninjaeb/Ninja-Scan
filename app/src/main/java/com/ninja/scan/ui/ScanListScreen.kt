@@ -121,7 +121,7 @@ fun ScanListScreen(
     backupProgress: SyncProgress?,
     isDarkTheme: Boolean,
     onToggleTheme: () -> Unit,
-    onConfirmScanDetails: (ScanDocument, String, List<Long>) -> Unit,
+    onConfirmScanDetails: (ScanDocument, String, List<Long>, String?) -> Unit,
     onDismissScanDetails: () -> Unit,
     onSearchQueryChange: (String) -> Unit,
     onTagFilterChange: (Long?) -> Unit,
@@ -166,7 +166,7 @@ fun ScanListScreen(
         SaveDetailsDialog(
             scan = scan,
             documentTags = documentTags,
-            onConfirm = { title, tagIds -> onConfirmScanDetails(scan, title, tagIds) },
+            onConfirm = { title, tagIds, newFolder -> onConfirmScanDetails(scan, title, tagIds, newFolder) },
             onDismiss = onDismissScanDetails,
             onRequestCreateTag = { creatingTag = true },
         )
@@ -661,7 +661,7 @@ fun ScanListScreen(
 private fun SaveDetailsDialog(
     scan: ScanDocument,
     documentTags: List<DocumentTag>,
-    onConfirm: (title: String, tagIds: List<Long>) -> Unit,
+    onConfirm: (title: String, tagIds: List<Long>, newFolderTitle: String?) -> Unit,
     onDismiss: () -> Unit,
     onRequestCreateTag: () -> Unit,
 ) {
@@ -678,8 +678,18 @@ private fun SaveDetailsDialog(
     var titleField by remember(scan.id) {
         mutableStateOf(TextFieldValue(initialTitle, selection = TextRange(0, initialTitle.length)))
     }
+    // Smart folder: a recognised document type ("Invoice") is filed under the
+    // folder of that name. An existing folder is simply pre-selected; otherwise
+    // a chip offers to create it. Either can be switched off before saving.
+    val detectedType = remember(scan.id) { SmartNamer.detectType(scan.ocrText) }
+    val matchingTag = remember(scan.id, documentTags) {
+        detectedType?.let { type -> documentTags.firstOrNull { it.title.equals(type, ignoreCase = true) } }
+    }
+    var fileInNewFolder by remember(scan.id) { mutableStateOf(true) }
     // A freshly saved scan starts with no tags, so this only ever grows.
-    var selectedTagIds by remember(scan.id) { mutableStateOf<Set<Long>>(emptySet()) }
+    var selectedTagIds by remember(scan.id) {
+        mutableStateOf<Set<Long>>(setOfNotNull(matchingTag?.id))
+    }
     val nameFocusRequester = remember { FocusRequester() }
 
     AlertDialog(
@@ -728,6 +738,13 @@ private fun SaveDetailsDialog(
                             },
                         )
                     }
+                    if (detectedType != null && matchingTag == null) {
+                        LongPressableChip(
+                            label = stringResource(R.string.smart_folder_new, detectedType),
+                            selected = fileInNewFolder,
+                            onClick = { fileInNewFolder = !fileInNewFolder },
+                        )
+                    }
                     AssistChip(
                         onClick = onRequestCreateTag,
                         leadingIcon = {
@@ -740,7 +757,8 @@ private fun SaveDetailsDialog(
         },
         confirmButton = {
             TextButton(onClick = {
-                onConfirm(titleField.text, selectedTagIds.toList())
+                val newFolder = detectedType.takeIf { matchingTag == null && fileInNewFolder }
+                onConfirm(titleField.text, selectedTagIds.toList(), newFolder)
             }) {
                 Text(stringResource(R.string.save))
             }

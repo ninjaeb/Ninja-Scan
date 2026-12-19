@@ -30,11 +30,15 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Feedback
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.AlertDialog
+import android.widget.Toast
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -187,6 +191,10 @@ private fun AboutScreen(
 ) {
     val context = LocalContext.current
     var showLanguageDialog by remember { mutableStateOf(false) }
+    // Smart folders: null while closed; otherwise the proposed type -> document ids.
+    var folderPlan by remember { mutableStateOf<Map<String, List<Long>>?>(null) }
+    val scope = rememberCoroutineScope()
+    val app = context.applicationContext as com.ninja.scan.DocScannerApp
 
     MainNavScaffold(
         selected = MainDestination.About,
@@ -308,6 +316,21 @@ private fun AboutScreen(
                 onClick = { ReviewPrompt.openStoreListing(context) },
             )
             SheetAction(
+                Icons.Filled.Folder,
+                stringResource(R.string.smart_sort_action),
+                iconTint = ShareBlue,
+                onClick = {
+                    scope.launch {
+                        val plan = app.repository.previewSmartFolders()
+                        if (plan.isEmpty()) {
+                            Toast.makeText(context, R.string.smart_sort_none, Toast.LENGTH_LONG).show()
+                        } else {
+                            folderPlan = plan
+                        }
+                    }
+                },
+            )
+            SheetAction(
                 Icons.Filled.Delete,
                 stringResource(R.string.recycle_bin),
                 iconTint = DestructiveRed,
@@ -351,6 +374,34 @@ private fun AboutScreen(
             }
             Spacer(Modifier.height(24.dp))
         }
+    }
+
+    folderPlan?.let { plan ->
+        AlertDialog(
+            onDismissRequest = { folderPlan = null },
+            title = { Text(stringResource(R.string.smart_sort_title)) },
+            text = {
+                Column {
+                    Text(stringResource(R.string.smart_sort_body, plan.values.sumOf { it.size }))
+                    Spacer(Modifier.height(8.dp))
+                    plan.forEach { (type, ids) -> Text("• $type: ${ids.size}") }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    folderPlan = null
+                    scope.launch {
+                        val filed = app.repository.applySmartFolders(plan)
+                        Toast.makeText(
+                            context, context.getString(R.string.smart_sort_done, filed), Toast.LENGTH_LONG,
+                        ).show()
+                    }
+                }) { Text(stringResource(R.string.smart_sort_apply)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { folderPlan = null }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
     }
 
     if (showLanguageDialog) {

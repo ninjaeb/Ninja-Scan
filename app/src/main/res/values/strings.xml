@@ -299,4 +299,11 @@
     <string name="shortcut_scan_qr_short">QR code</string>
     <string name="widget_label">Ninja Scan quick scan</string>
     <string name="widget_description">Start scanning a document, business card or QR code from your home screen.</string>
+    <string name="smart_folder_new">New folder: %1$s</string>
+    <string name="smart_sort_action">Sort documents into folders</string>
+    <string name="smart_sort_none">Nothing to sort: every document is already in a folder, or its type isn\'t clear.</string>
+    <string name="smart_sort_title">Sort into folders?</string>
+    <string name="smart_sort_body">%1$d documents without a folder look like these types. Each will be filed in a folder of that name, created if needed.</string>
+    <string name="smart_sort_apply">Sort</string>
+    <string name="smart_sort_done">Filed %1$d documents</string>
 </resources>
