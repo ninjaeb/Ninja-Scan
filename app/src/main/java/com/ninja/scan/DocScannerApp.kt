@@ -10,6 +10,10 @@ import com.ninja.scan.drive.DriveBackup
 import com.ninja.scan.security.AppLock
 import com.ninja.scan.security.AppLockActivity
 import com.ninja.scan.ui.theme.LocalePrefs
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 class DocScannerApp : Application(), Application.ActivityLifecycleCallbacks {
 
@@ -37,6 +41,12 @@ class DocScannerApp : Application(), Application.ActivityLifecycleCallbacks {
         // deliberately excluded from covering this app's data at all (see
         // res/xml/backup_rules.xml) in favor of the encrypted Drive backup.
         if (DriveBackup.isEnabled(this)) DriveBackup.enqueuePeriodic(this)
+
+        // Permanently remove scans that have sat in the recycle bin past the
+        // retention window; cheap when the bin is empty.
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            runCatching { repository.purgeExpiredTrash() }
+        }
 
         registerActivityLifecycleCallbacks(this)
     }

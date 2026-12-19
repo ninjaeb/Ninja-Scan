@@ -86,6 +86,7 @@ import coil.compose.AsyncImage
 import com.ninja.scan.R
 import com.ninja.scan.data.DocumentTag
 import com.ninja.scan.data.ScanDocument
+import com.ninja.scan.util.TRASH_RETENTION_DAYS
 import com.ninja.scan.util.QrContent
 import com.ninja.scan.util.SmartNamer
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
@@ -489,7 +490,7 @@ fun ScanListScreen(
         AlertDialog(
             onDismissRequest = { deletingScan = null },
             title = { Text(stringResource(R.string.delete_dialog_title)) },
-            text = { Text(stringResource(R.string.delete_dialog_body, scan.title)) },
+            text = { Text(stringResource(R.string.delete_dialog_body, scan.title, TRASH_RETENTION_DAYS)) },
             confirmButton = {
                 TextButton(onClick = { deletingScan = null; onDelete(scan) }) {
                     Text(stringResource(R.string.delete))
@@ -507,7 +508,7 @@ fun ScanListScreen(
         AlertDialog(
             onDismissRequest = { deletingScans = null },
             title = { Text(stringResource(R.string.delete_scans_dialog_title)) },
-            text = { Text(stringResource(R.string.delete_scans_dialog_body, list.size)) },
+            text = { Text(stringResource(R.string.delete_scans_dialog_body, list.size, TRASH_RETENTION_DAYS)) },
             confirmButton = {
                 TextButton(onClick = {
                     deletingScans = null

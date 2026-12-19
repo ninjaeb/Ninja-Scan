@@ -76,6 +76,12 @@
             android:theme="@style/Theme.DocScanner" />
 
         <activity
+            android:name=".trash.TrashActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|density"
+            android:exported="false"
+            android:theme="@style/Theme.DocScanner" />
+
+        <activity
             android:name=".security.AppLockActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|density"
             android:exported="false"

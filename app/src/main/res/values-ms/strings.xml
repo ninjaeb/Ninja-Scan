@@ -11,7 +11,7 @@
     <string name="pages">%1$d halaman</string>
     <string name="page">1 halaman</string>
     <string name="delete_dialog_title">Padam imbasan?</string>
-    <string name="delete_dialog_body">“%1$s” dan PDFnya akan dialih keluar daripada peranti ini.</string>
+    <string name="delete_dialog_body">“%1$s” akan dialih ke tong kitar semula. Anda boleh memulihkannya selama %2$d hari.</string>
     <string name="cancel">Batal</string>
     <string name="scan_failed">Imbasan gagal: %1$s</string>
     <string name="scan_saved">Imbasan disimpan (%1$s)</string>
@@ -151,7 +151,7 @@
     <string name="drive_restore_done">%1$d dokumen dan %2$d kad telah dipulihkan</string>
     <string name="drive_restore_failed">Pemulihan gagal — semak sambungan anda dan cuba lagi</string>
     <string name="delete_scans_dialog_title">Padam imbasan?</string>
-    <string name="delete_scans_dialog_body">%1$d dokumen dan PDF masing-masing akan dialih keluar daripada peranti ini.</string>
+    <string name="delete_scans_dialog_body">%1$d dokumen akan dialih ke tong kitar semula. Anda boleh memulihkannya selama %2$d hari.</string>
     <string name="delete_pages_dialog_title">Padam halaman?</string>
     <string name="delete_pages_dialog_body">%1$d halaman akan dialih keluar secara kekal daripada dokumen ini.</string>
     <string name="add_tag">+ Tag</string>
@@ -223,4 +223,15 @@
     <string name="sign_page">Halaman %1$d daripada %2$d</string>
     <string name="sign_place_hint">Seret untuk alih, cubit untuk ubah saiz</string>
     <string name="sign_added">Tandatangan ditambah</string>
+    <string name="recycle_bin">Tong kitar semula</string>
+    <string name="recycle_bin_empty">Tiada apa-apa di sini. Imbasan yang dipadam disimpan selama %1$d hari supaya anda boleh memulihkannya.</string>
+    <string name="moved_to_bin">Dialih ke tong kitar semula</string>
+    <string name="undo">Buat asal</string>
+    <string name="days_left">Baki hari: %1$d</string>
+    <string name="empty_bin">Kosongkan tong</string>
+    <string name="empty_bin_title">Kosongkan tong kitar semula?</string>
+    <string name="empty_bin_body">%1$d dokumen akan dipadam secara kekal.</string>
+    <string name="delete_forever">Padam selama-lamanya</string>
+    <string name="delete_forever_title">Padam secara kekal?</string>
+    <string name="delete_forever_body">“%1$s” akan dipadam selama-lamanya. Tindakan ini tidak boleh dibuat asal.</string>
 </resources>

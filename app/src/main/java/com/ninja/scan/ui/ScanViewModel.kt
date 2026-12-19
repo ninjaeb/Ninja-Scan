@@ -27,6 +27,8 @@ sealed interface ScanEvent {
     data class Error(val message: String) : ScanEvent
     /** A long operation (merge/split) just started; shown as a brief toast, not a queued snackbar. */
     data object Working : ScanEvent
+    /** Scans were moved to the recycle bin; the UI offers an Undo that restores [ids]. */
+    data class MovedToBin(val ids: List<Long>) : ScanEvent
     data object Exported : ScanEvent
     data object ExportFailed : ScanEvent
     data object DriveBackupEnabled : ScanEvent
@@ -226,12 +228,19 @@ class ScanViewModel(private val repository: ScanRepository) : ViewModel() {
         viewModelScope.launch { repository.rename(scan, title) }
     }
 
-    fun delete(scan: ScanDocument) {
-        viewModelScope.launch { repository.delete(scan) }
-    }
+    /** Deleting from the library moves to the recycle bin; it is recoverable. */
+    fun delete(scan: ScanDocument) = deleteScans(listOf(scan))
 
     fun deleteScans(scans: List<ScanDocument>) {
-        viewModelScope.launch { repository.deleteScans(scans) }
+        if (scans.isEmpty()) return
+        viewModelScope.launch {
+            repository.moveToTrash(scans)
+            _events.emit(ScanEvent.MovedToBin(scans.map { it.id }))
+        }
+    }
+
+    fun restoreFromBin(ids: List<Long>) {
+        viewModelScope.launch { repository.restoreFromTrash(ids) }
     }
 
     companion object {

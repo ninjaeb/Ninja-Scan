@@ -24,6 +24,7 @@ import com.ninja.scan.util.ImageOptimizer
 import com.ninja.scan.util.OcrLayout
 import com.ninja.scan.util.PageRanges
 import com.ninja.scan.util.PdfEditor
+import com.ninja.scan.util.TrashPolicy
 import com.ninja.scan.util.VcardWriter
 import com.ninja.scan.util.XlsxWriter
 import com.google.mlkit.vision.common.InputImage
@@ -65,6 +66,9 @@ class ScanRepository(
     }
 
     val scans: Flow<List<ScanDocument>> = dao.observeAll()
+
+    /** Scans in the recycle bin, most recently deleted first. */
+    val trashedScans: Flow<List<ScanDocument>> = dao.observeTrashed()
 
     fun search(query: String): Flow<List<ScanDocument>> = dao.search(query)
 
@@ -1389,6 +1393,36 @@ class ScanRepository(
         // next restore would resurrect it.
         scan.driveFileId?.let { DriveBackup.addStaleFileId(context, it) }
     }
+
+    /**
+     * Moves scans to the recycle bin instead of deleting them: files stay on
+     * disk and the scan disappears from the library and from the Drive
+     * manifest (it is excluded from backup queries) until restored or purged.
+     */
+    suspend fun moveToTrash(scans: List<ScanDocument>) = withContext(Dispatchers.IO) {
+        if (scans.isEmpty()) return@withContext
+        dao.setDeletedAt(scans.map { it.id }, System.currentTimeMillis())
+        enqueueBackupIfEnabled()
+    }
+
+    suspend fun restoreFromTrash(ids: List<Long>) = withContext(Dispatchers.IO) {
+        if (ids.isEmpty()) return@withContext
+        dao.setDeletedAt(ids, null)
+        enqueueBackupIfEnabled()
+    }
+
+    /** Permanently deletes everything in the bin. */
+    suspend fun emptyTrash() = withContext(Dispatchers.IO) {
+        deleteScans(dao.getAllTrashed())
+    }
+
+    /** Permanently deletes scans that have sat in the bin past the retention window. */
+    suspend fun purgeExpiredTrash(now: Long = System.currentTimeMillis()): Int =
+        withContext(Dispatchers.IO) {
+            val expired = dao.getTrashedBefore(TrashPolicy.purgeCutoff(now))
+            deleteScans(expired)
+            expired.size
+        }
 
     suspend fun delete(scan: ScanDocument) = withContext(Dispatchers.IO) {
         deleteScanFiles(scan)

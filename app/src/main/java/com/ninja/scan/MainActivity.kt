@@ -187,6 +187,17 @@ class MainActivity : ComponentActivity() {
                         if (event is ScanEvent.DriveBackupEnabled && scans.isEmpty()) {
                             showRestoreOffer = true
                         }
+                        if (event is ScanEvent.MovedToBin) {
+                            val result = snackbarHostState.showSnackbar(
+                                message = getString(R.string.moved_to_bin),
+                                actionLabel = getString(R.string.undo),
+                                duration = androidx.compose.material3.SnackbarDuration.Long,
+                            )
+                            if (result == androidx.compose.material3.SnackbarResult.ActionPerformed) {
+                                viewModel.restoreFromBin(event.ids)
+                            }
+                            return@collect
+                        }
                         if (event is ScanEvent.Working) {
                             Toast.makeText(this@MainActivity, R.string.working, Toast.LENGTH_SHORT).show()
                             return@collect
@@ -200,6 +211,7 @@ class MainActivity : ComponentActivity() {
                         }
                         val message = when (event) {
                             ScanEvent.Working -> return@collect
+                            is ScanEvent.MovedToBin -> return@collect
                             is ScanEvent.Saved ->
                                 getString(R.string.scan_saved, event.readableSize)
                             is ScanEvent.Error ->

@@ -11,7 +11,7 @@
     <string name="pages">%1$d pages</string>
     <string name="page">1 page</string>
     <string name="delete_dialog_title">Delete scan?</string>
-    <string name="delete_dialog_body">“%1$s” and its PDF will be removed from this device.</string>
+    <string name="delete_dialog_body">“%1$s” will move to the recycle bin. You can restore it for %2$d days.</string>
     <string name="cancel">Cancel</string>
     <string name="scan_failed">Scanning failed: %1$s</string>
     <string name="scan_saved">Scan saved (%1$s)</string>
@@ -151,7 +151,7 @@
     <string name="drive_restore_done">Restored %1$d documents and %2$d cards</string>
     <string name="drive_restore_failed">Restore failed — check your connection and try again</string>
     <string name="delete_scans_dialog_title">Delete scans?</string>
-    <string name="delete_scans_dialog_body">%1$d documents and their PDFs will be removed from this device.</string>
+    <string name="delete_scans_dialog_body">%1$d documents will move to the recycle bin. You can restore them for %2$d days.</string>
     <string name="delete_pages_dialog_title">Delete pages?</string>
     <string name="delete_pages_dialog_body">%1$d page(s) will be permanently removed from this document.</string>
     <string name="add_tag">+ Tag</string>
@@ -226,4 +226,15 @@
     <string name="sign_page">Page %1$d of %2$d</string>
     <string name="sign_place_hint">Drag to move, pinch to resize</string>
     <string name="sign_added">Signature added</string>
+    <string name="recycle_bin">Recycle bin</string>
+    <string name="recycle_bin_empty">Nothing here. Deleted scans stay for %1$d days so you can restore them.</string>
+    <string name="moved_to_bin">Moved to the recycle bin</string>
+    <string name="undo">Undo</string>
+    <string name="days_left">Days left: %1$d</string>
+    <string name="empty_bin">Empty bin</string>
+    <string name="empty_bin_title">Empty the recycle bin?</string>
+    <string name="empty_bin_body">%1$d documents will be deleted permanently.</string>
+    <string name="delete_forever">Delete forever</string>
+    <string name="delete_forever_title">Delete permanently?</string>
+    <string name="delete_forever_body">“%1$s” will be deleted for good. This can\'t be undone.</string>
 </resources>

@@ -28,6 +28,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Feedback
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Share
@@ -67,7 +68,9 @@ import com.ninja.scan.R
 import com.ninja.scan.ui.centeredContentPadding
 import com.ninja.scan.cards.CardsActivity
 import com.ninja.scan.security.AppLock
+import com.ninja.scan.trash.TrashActivity
 import com.ninja.scan.ui.ActionGreen
+import com.ninja.scan.ui.DestructiveRed
 import com.ninja.scan.ui.EditAmber
 import com.ninja.scan.ui.SheetAction
 import com.ninja.scan.ui.ShareBlue
@@ -303,6 +306,12 @@ private fun AboutScreen(
                 stringResource(R.string.rate_app),
                 iconTint = EditAmber,
                 onClick = { ReviewPrompt.openStoreListing(context) },
+            )
+            SheetAction(
+                Icons.Filled.Delete,
+                stringResource(R.string.recycle_bin),
+                iconTint = DestructiveRed,
+                onClick = { context.startActivity(Intent(context, TrashActivity::class.java)) },
             )
             SheetAction(
                 Icons.Filled.Chat,
