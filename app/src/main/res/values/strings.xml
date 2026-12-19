@@ -209,4 +209,10 @@
     <string name="password_too_short">Use at least 4 characters</string>
     <string name="password_chars">Use letters, numbers and standard keyboard symbols only</string>
     <string name="password_mismatch">Passwords don\'t match</string>
+    <string name="merge_documents">Merge into one document (in the order selected)</string>
+    <string name="merged_title">%1$s + %2$d more</string>
+    <string name="split_pages">Copy pages to a new document</string>
+    <string name="split_title">%1$s (pages %2$s)</string>
+    <string name="split_created">Created “%1$s”</string>
+    <string name="working">Working…</string>
 </resources>

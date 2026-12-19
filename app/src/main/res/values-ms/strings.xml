@@ -206,4 +206,10 @@
     <string name="password_too_short">Gunakan sekurang-kurangnya 4 aksara</string>
     <string name="password_chars">Gunakan huruf, nombor dan simbol papan kekunci standard sahaja</string>
     <string name="password_mismatch">Kata laluan tidak sepadan</string>
+    <string name="merge_documents">Gabung menjadi satu dokumen (ikut susunan pilihan)</string>
+    <string name="merged_title">%1$s + %2$d lagi</string>
+    <string name="split_pages">Salin halaman ke dokumen baharu</string>
+    <string name="split_title">%1$s (halaman %2$s)</string>
+    <string name="split_created">“%1$s” dicipta</string>
+    <string name="working">Sedang diproses…</string>
 </resources>

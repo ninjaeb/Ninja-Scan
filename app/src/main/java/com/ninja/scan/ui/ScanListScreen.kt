@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CallMerge
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
@@ -144,6 +145,7 @@ fun ScanListScreen(
     onDeleteTag: (Long) -> Unit,
     onDelete: (ScanDocument) -> Unit,
     onDeleteScans: (List<ScanDocument>) -> Unit,
+    onMergeScans: (List<ScanDocument>) -> Unit,
     onRestoreFromDrive: () -> Unit,
     onBackupNowDrive: () -> Unit,
 ) {
@@ -215,6 +217,22 @@ fun ScanListScreen(
                         }
                     },
                     actions = {
+                        // Needs two or more documents; merged in the order they were tapped.
+                        if (selectedIds.size >= 2) {
+                            IconButton(
+                                onClick = {
+                                    val picked = selectedIds.mapNotNull { id -> scans.find { it.id == id } }
+                                    selectedIds.clear()
+                                    onMergeScans(picked)
+                                },
+                            ) {
+                                Icon(
+                                    Icons.Filled.CallMerge,
+                                    contentDescription = stringResource(R.string.merge_documents),
+                                    tint = ActionGreen,
+                                )
+                            }
+                        }
                         IconButton(
                             onClick = {
                                 multiSharingScans = scans.filter { it.id in selectedIds }

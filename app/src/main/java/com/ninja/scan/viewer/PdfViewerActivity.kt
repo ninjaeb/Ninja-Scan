@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.pdf.PdfRenderer
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
+import android.widget.Toast
 import android.text.format.Formatter
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -35,6 +36,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.BrandingWatermark
+import androidx.compose.material.icons.filled.CallSplit
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
@@ -58,6 +60,7 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -265,6 +268,44 @@ private fun PdfViewerScreen(scanId: Long, onBack: () -> Unit) {
                                     tint = ActionGreen,
                                 )
                             }
+                        }
+                        // Copies the selected pages into a brand-new document; the
+                        // source document keeps every page.
+                        IconButton(
+                            enabled = current != null,
+                            onClick = {
+                                current?.let { doc ->
+                                    val pages = selectedPages.sorted()
+                                    selectedPages.clear()
+                                    Toast.makeText(context, R.string.working, Toast.LENGTH_SHORT).show()
+                                    scope.launch {
+                                        runCatching { app.repository.extractPages(doc, pages) }
+                                            .onSuccess { created ->
+                                                val result = snackbarHostState.showSnackbar(
+                                                    context.getString(R.string.split_created, created.title),
+                                                    actionLabel = context.getString(R.string.open),
+                                                )
+                                                if (result == SnackbarResult.ActionPerformed) {
+                                                    context.startActivity(PdfViewerActivity.intent(context, created.id))
+                                                }
+                                            }
+                                            .onFailure {
+                                                snackbarHostState.showSnackbar(
+                                                    context.getString(
+                                                        R.string.scan_failed,
+                                                        it.message ?: "unknown error",
+                                                    )
+                                                )
+                                            }
+                                    }
+                                }
+                            },
+                        ) {
+                            Icon(
+                                Icons.Filled.CallSplit,
+                                contentDescription = stringResource(R.string.split_pages),
+                                tint = ActionGreen,
+                            )
                         }
                         IconButton(onClick = { sharingPages = true }) {
                             Icon(

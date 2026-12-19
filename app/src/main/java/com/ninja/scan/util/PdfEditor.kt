@@ -120,6 +120,25 @@ object PdfEditor {
     }
 
     /**
+     * Concatenates every page of [sources], in order, into one new PDF at
+     * [target] (each page re-rendered and re-encoded like [rebuildPdf]).
+     * Returns the number of pages written.
+     */
+    fun mergePdfs(sources: List<File>, target: File): Int {
+        val writer = JpegPdfWriter(target)
+        for (source in sources) {
+            openRenderer(source).use { renderer ->
+                for (index in 0 until renderer.pageCount) {
+                    val bitmap = renderPage(renderer, index, MAX_PAGE_DIMENSION_PX) ?: continue
+                    writer.addPage(ImageOptimizer.toJpeg(bitmap), bitmap.width, bitmap.height)
+                    bitmap.recycle()
+                }
+            }
+        }
+        return writer.finish()
+    }
+
+    /**
      * Stamps the diagonal watermark directly onto a mutable [bitmap]. For a
      * regular document this is one watermark spanning the whole page; for an
      * ID card scan ([isIdCard], see ScanRepository.saveIdCardScan) that would

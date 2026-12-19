@@ -11,6 +11,7 @@ import android.os.Environment
 import android.provider.MediaStore
 import android.util.Log
 import androidx.core.content.ContextCompat
+import com.ninja.scan.R
 import com.ninja.scan.drive.BackupCrypto
 import com.ninja.scan.drive.DriveBackup
 import com.ninja.scan.drive.DriveFile
@@ -21,6 +22,7 @@ import com.ninja.scan.util.EditPage
 import com.ninja.scan.util.DocxWriter
 import com.ninja.scan.util.ImageOptimizer
 import com.ninja.scan.util.OcrLayout
+import com.ninja.scan.util.PageRanges
 import com.ninja.scan.util.PdfEditor
 import com.ninja.scan.util.VcardWriter
 import com.ninja.scan.util.XlsxWriter
@@ -1180,6 +1182,111 @@ class ScanRepository(
         val saved = scan.copy(id = dao.insert(scan))
         enqueueBackupIfEnabled()
         saved
+    }
+
+    /**
+     * Combines several documents (in the given order) into one new document;
+     * the originals are left untouched. Recognized text is concatenated
+     * rather than re-run, and full-resolution originals are carried over so
+     * later page edits keep their quality.
+     */
+    suspend fun mergeScans(scans: List<ScanDocument>): ScanDocument = withContext(Dispatchers.IO) {
+        require(scans.size >= 2) { "Pick at least two documents to merge" }
+        val timestamp = System.currentTimeMillis()
+        val baseName = "merge_$timestamp"
+        val pdfFile = File(scansDir, "$baseName.pdf")
+        val pageCount = PdfEditor.mergePdfs(scans.map { File(it.pdfPath) }, pdfFile)
+        check(pageCount > 0) { "Could not merge the selected documents" }
+
+        val originals = scans.flatMap { scan ->
+            List(PdfEditor.pageCount(File(scan.pdfPath))) { index ->
+                scan.originalsDir?.let { File(it, pageFileName(index)) }?.takeIf { it.exists() }
+            }
+        }
+        val thumbFile = File(scansDir, "$baseName.thumb.jpg")
+        val hasThumb = PdfEditor.writeThumbnail(pdfFile, thumbFile)
+
+        // A watermark survives only when every source agreed on it; otherwise
+        // there is no single right one, so the merged document starts clean.
+        val sharedWatermark = scans.map { it.watermark?.takeIf(String::isNotBlank) }
+            .distinct().singleOrNull()
+        val merged = ScanDocument(
+            title = context.getString(R.string.merged_title, scans.first().title, scans.size - 1),
+            createdAt = timestamp,
+            pageCount = pageCount,
+            pdfPath = pdfFile.absolutePath,
+            thumbnailPath = if (hasThumb) thumbFile.absolutePath else null,
+            sizeBytes = pdfFile.length(),
+            ocrText = scans.map { it.ocrText.trim() }.filter { it.isNotEmpty() }.joinToString("\n\n"),
+            watermark = sharedWatermark,
+            originalsDir = copyOriginals(baseName, originals),
+            isIdCard = scans.all { it.isIdCard },
+        )
+        val saved = merged.copy(id = dao.insert(merged))
+        enqueueBackupIfEnabled()
+        saved
+    }
+
+    /**
+     * Copies the chosen pages of [scan] (0-based [pageIndices], in page
+     * order) into a new document; the source keeps all of its pages.
+     */
+    suspend fun extractPages(scan: ScanDocument, pageIndices: List<Int>): ScanDocument =
+        withContext(Dispatchers.IO) {
+            val indices = pageIndices.distinct().sorted()
+            require(indices.isNotEmpty()) { "No pages selected" }
+            val timestamp = System.currentTimeMillis()
+            val baseName = "split_$timestamp"
+            val source = File(scan.pdfPath)
+            val pdfFile = File(scansDir, "$baseName.pdf")
+            val pageCount = PdfEditor.rebuildPdf(
+                context, source, indices.map { EditPage.FromPdf(it) }, null, pdfFile, scan.isIdCard,
+            )
+            check(pageCount > 0) { "Could not extract the selected pages" }
+
+            val originals = indices.map { index ->
+                scan.originalsDir?.let { File(it, pageFileName(index)) }?.takeIf { it.exists() }
+            }
+            val thumbFile = File(scansDir, "$baseName.thumb.jpg")
+            val hasThumb = PdfEditor.writeThumbnail(pdfFile, thumbFile)
+            val part = ScanDocument(
+                title = context.getString(R.string.split_title, scan.title, PageRanges.format(indices)),
+                createdAt = timestamp,
+                pageCount = pageCount,
+                pdfPath = pdfFile.absolutePath,
+                thumbnailPath = if (hasThumb) thumbFile.absolutePath else null,
+                sizeBytes = pdfFile.length(),
+                ocrText = recognizeTextFromPdf(pdfFile),
+                watermark = scan.watermark,
+                originalsDir = copyOriginals(baseName, originals),
+                isIdCard = scan.isIdCard,
+            )
+            val saved = part.copy(id = dao.insert(part))
+            enqueueBackupIfEnabled()
+            saved
+        }
+
+    /**
+     * Writes the given per-page original JPEGs (null = not available) into a
+     * fresh originals directory under their new page numbers. Returns its
+     * path, or null (leaving nothing behind) when no original could be copied.
+     */
+    private fun copyOriginals(baseName: String, sources: List<File?>): String? {
+        val dir = File(scansDir, "originals/$baseName").apply { mkdirs() }
+        var copied = 0
+        sources.forEachIndexed { index, file ->
+            if (file != null) {
+                runCatching {
+                    file.copyTo(File(dir, pageFileName(index)), overwrite = true)
+                    copied++
+                }
+            }
+        }
+        if (copied == 0) {
+            dir.deleteRecursively()
+            return null
+        }
+        return dir.absolutePath
     }
 
     /** Reads the display name of a content [uri] (e.g. the original file name), if available. */
