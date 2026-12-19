@@ -291,4 +291,9 @@
     <string name="duplicate_card_body">%1$s nampak seperti %2$s yang sudah disimpan. Kemas kini kad itu, atau simpan kedua-duanya?</string>
     <string name="duplicate_card_update">Kemas kini sedia ada</string>
     <string name="duplicate_card_keep_both">Simpan kedua-duanya</string>
+    <string name="shortcut_scan_document_short">Dokumen</string>
+    <string name="shortcut_scan_card_short">Kad</string>
+    <string name="shortcut_scan_qr_short">Kod QR</string>
+    <string name="widget_label">Imbasan pantas Ninja Scan</string>
+    <string name="widget_description">Mula mengimbas dokumen, kad perniagaan atau kod QR dari skrin utama anda.</string>
 </resources>

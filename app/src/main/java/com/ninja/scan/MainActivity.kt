@@ -1,6 +1,7 @@
 package com.ninja.scan
 
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -38,6 +39,7 @@ import com.ninja.scan.ui.theme.DocScannerTheme
 import com.ninja.scan.ui.theme.LocalePrefs
 import com.ninja.scan.ui.theme.ThemePrefs
 import com.ninja.scan.util.ReviewPrompt
+import com.ninja.scan.util.QuickAction
 import com.ninja.scan.util.ShareActions
 import com.ninja.scan.viewer.PdfViewerActivity
 import com.google.android.gms.auth.api.identity.Identity
@@ -106,8 +108,20 @@ class MainActivity : ComponentActivity() {
         .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_FULL)
         .build()
 
+    /** A scan requested by a launcher shortcut or the home-screen widget, until the screen has acted on it. */
+    private var pendingQuickAction by mutableStateOf<QuickAction?>(null)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        pendingQuickAction = QuickAction.fromAction(intent.action)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Only on a fresh start: after a rotation or process restore the same
+        // intent is still attached, and must not start a second scan.
+        if (savedInstanceState == null) pendingQuickAction = QuickAction.fromAction(intent?.action)
         viewModel.setDriveBackupState(DriveBackup.isEnabled(this))
         setContent {
             var isDarkTheme by remember { mutableStateOf(ThemePrefs.isDark(this)) }
@@ -322,6 +336,8 @@ class MainActivity : ComponentActivity() {
                 }
 
                 ScanListScreen(
+                    quickAction = pendingQuickAction,
+                    onQuickActionHandled = { pendingQuickAction = null },
                     scans = scans,
                     searchQuery = searchQuery,
                     documentTags = documentTags,

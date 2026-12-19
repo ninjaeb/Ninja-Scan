@@ -92,7 +92,11 @@ object CardReminders {
             .setContentIntent(open)
             .setAutoCancel(true)
             .build()
-        manager.notify(card.id.toInt(), notification)
+        try {
+            manager.notify(card.id.toInt(), notification)
+        } catch (_: SecurityException) {
+            // Permission revoked between the check above and now: nothing to show.
+        }
     }
 }
 

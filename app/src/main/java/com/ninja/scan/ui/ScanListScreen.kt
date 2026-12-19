@@ -89,6 +89,9 @@ import com.ninja.scan.data.DocumentTag
 import com.ninja.scan.data.ScanDocument
 import com.ninja.scan.util.TRASH_RETENTION_DAYS
 import com.ninja.scan.util.QrContent
+import kotlinx.coroutines.delay
+import com.ninja.scan.security.AppLock
+import com.ninja.scan.util.QuickAction
 import com.ninja.scan.util.SmartNamer
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import com.ninja.scan.drive.DriveBackup
@@ -104,6 +107,8 @@ private const val HINT_KEY_DOCUMENTS = "documents"
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ScanListScreen(
+    quickAction: QuickAction?,
+    onQuickActionHandled: () -> Unit,
     scans: List<ScanDocument>,
     searchQuery: String,
     documentTags: List<DocumentTag>,
@@ -182,11 +187,36 @@ fun ScanListScreen(
     var deletingScans by remember { mutableStateOf<List<ScanDocument>?>(null) }
     BackHandler(enabled = selectionActive) { selectedIds.clear() }
 
+    val context = LocalContext.current
     var showAddSheet by remember { mutableStateOf(false) }
     var qrResult by remember { mutableStateOf<QrContent?>(null) }
+
+    fun startQrScan() {
+        // Google's code scanner needs no camera permission and shows
+        // its own UI; cancelling it just returns here.
+        GmsBarcodeScanning.getClient(context).startScan()
+            .addOnSuccessListener { barcode ->
+                barcode.rawValue?.let { qrResult = QrContent.classify(it) }
+            }
+            .addOnFailureListener {
+                Toast.makeText(context, R.string.qr_scan_failed, Toast.LENGTH_SHORT).show()
+            }
+    }
+
+    // A launcher shortcut or the widget asked for a scan. Wait out the app-lock
+    // screen first, so a scan can't be started over it without unlocking.
+    LaunchedEffect(quickAction) {
+        val action = quickAction ?: return@LaunchedEffect
+        while (AppLock.lockActivityShowing) delay(200)
+        onQuickActionHandled()
+        when (action) {
+            QuickAction.ScanDocument -> onScanClick()
+            QuickAction.ScanCard -> onScanCardClick()
+            QuickAction.ScanQr -> startQrScan()
+        }
+    }
     val qrScope = androidx.compose.runtime.rememberCoroutineScope()
 
-    val context = LocalContext.current
     var viewingRecoveryKey by remember { mutableStateOf(false) }
     var showLongPressHint by remember {
         mutableStateOf(!HintPrefs.isDismissed(context, HINT_KEY_DOCUMENTS))
@@ -593,18 +623,7 @@ fun ScanListScreen(
             onScanIdCard = { showAddSheet = false; onScanIdCardClick() },
             onImportPdf = { showAddSheet = false; onImportPdfClick() },
             onImportImages = { showAddSheet = false; onImportImagesClick() },
-            onScanQr = {
-                showAddSheet = false
-                // Google's code scanner needs no camera permission and shows
-                // its own UI; cancelling it just returns here.
-                GmsBarcodeScanning.getClient(context).startScan()
-                    .addOnSuccessListener { barcode ->
-                        barcode.rawValue?.let { qrResult = QrContent.classify(it) }
-                    }
-                    .addOnFailureListener {
-                        Toast.makeText(context, R.string.qr_scan_failed, Toast.LENGTH_SHORT).show()
-                    }
-            },
+            onScanQr = { showAddSheet = false; startQrScan() },
         )
     }
 

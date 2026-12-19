@@ -172,9 +172,9 @@
     <string name="language_setting">Language</string>
     <string name="language_dialog_title">Choose language</string>
     <string name="language_system_default">System default</string>
-    <string name="language_option_en">English</string>
-    <string name="language_option_zh">中文</string>
-    <string name="language_option_ms">Bahasa Melayu</string>
+    <string name="language_option_en" translatable="false">English</string>
+    <string name="language_option_zh" translatable="false">中文</string>
+    <string name="language_option_ms" translatable="false">Bahasa Melayu</string>
     <string-array name="changelog_items">
         <item>Sign documents with your finger — draw a signature and place it on any page</item>
         <item>Share a PDF with a password (AES encryption)</item>
@@ -294,4 +294,9 @@
     <string name="duplicate_card_body">%1$s looks like %2$s, who is already saved. Update that card, or keep both?</string>
     <string name="duplicate_card_update">Update existing</string>
     <string name="duplicate_card_keep_both">Keep both</string>
+    <string name="shortcut_scan_document_short">Document</string>
+    <string name="shortcut_scan_card_short">Card</string>
+    <string name="shortcut_scan_qr_short">QR code</string>
+    <string name="widget_label">Ninja Scan quick scan</string>
+    <string name="widget_description">Start scanning a document, business card or QR code from your home screen.</string>
 </resources>
