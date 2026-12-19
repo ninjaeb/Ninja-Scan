@@ -20,11 +20,15 @@ import java.util.Locale
  * Pages use the same "1 pixel = 1 PDF point" convention as the rest of the
  * app's PDFs.
  */
-internal class JpegPdfWriter(private val target: File, password: String? = null) {
+internal class JpegPdfWriter internal constructor(
+    private val target: File,
+    /** Non-null when the output must be AES-256 encrypted (PDF 2.0, revision 6). */
+    private val encryption: PdfAesEncryption?,
+) {
 
-    /** Non-null when the output must be AES-128 encrypted behind [password]. */
-    private val encryption: PdfAesEncryption? =
-        password?.takeIf { it.isNotEmpty() }?.let { PdfAesEncryption(it) }
+    /** A non-empty [password] encrypts the output; null or empty writes a plain PDF 1.4. */
+    constructor(target: File, password: String? = null) :
+        this(target, password?.takeIf { it.isNotEmpty() }?.let { PdfAesEncryption(it) })
 
     private val out = BufferedOutputStream(FileOutputStream(target))
     private var offset = 0L
@@ -36,7 +40,10 @@ internal class JpegPdfWriter(private val target: File, password: String? = null)
     init {
         // The binary marker comment after the header tells consumers this
         // file contains binary data, per the PDF spec's recommendation.
-        write("%PDF-1.4\n%âãÏÓ\n")
+        // Encryption is the one PDF 2.0 feature this writer uses (AESV3), so
+        // only encrypted files claim 2.0; plain ones stay at 1.4 for the
+        // widest compatibility.
+        write((if (encryption != null) "%PDF-2.0" else "%PDF-1.4") + "\n%âãÏÓ\n")
     }
 
     /** Records the next object's offset and returns its object number. */
@@ -55,7 +62,7 @@ internal class JpegPdfWriter(private val target: File, password: String? = null)
     /** Appends one page showing [jpeg] stretched across a [width] x [height] page. */
     fun addPage(jpeg: ByteArray, width: Int, height: Int) {
         val imageObj = beginObject()
-        val imageData = protect(imageObj, jpeg)
+        val imageData = protect(jpeg)
         write(
             "$imageObj 0 obj\n<< /Type /XObject /Subtype /Image /Width $width /Height $height " +
                 "/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imageData.size} >>\nstream\n"
@@ -65,7 +72,7 @@ internal class JpegPdfWriter(private val target: File, password: String? = null)
 
         val content = "q $width 0 0 $height 0 0 cm /Im0 Do Q"
         val contentObj = beginObject()
-        val contentData = protect(contentObj, content.toByteArray(Charsets.ISO_8859_1))
+        val contentData = protect(content.toByteArray(Charsets.ISO_8859_1))
         write("$contentObj 0 obj\n<< /Length ${contentData.size} >>\nstream\n")
         write(contentData)
         write("\nendstream\nendobj\n")
@@ -78,9 +85,9 @@ internal class JpegPdfWriter(private val target: File, password: String? = null)
         pageObjectNumbers.add(pageObj)
     }
 
-    /** Encrypts a stream's bytes for object [objectNumber] when protection is on. */
-    private fun protect(objectNumber: Int, data: ByteArray): ByteArray =
-        encryption?.encrypt(objectNumber, data) ?: data
+    /** Encrypts a stream's bytes when protection is on. */
+    private fun protect(data: ByteArray): ByteArray =
+        encryption?.encrypt(data) ?: data
 
     /**
      * Writes the document catalog, page tree, and xref, then closes the

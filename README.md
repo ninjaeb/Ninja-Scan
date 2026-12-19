@@ -53,9 +53,9 @@ Dropbox, or any other cloud provider.
 - **Sign a document** — draw a signature with your finger, drag and pinch it
   into place on any page, and it is flattened into the PDF. (Not available for
   ID-card scans, whose one page is a composite of separately stored originals.)
-- **Share with a password** — shares an AES-128 encrypted copy of the PDF that
-  needs a password to open (printable-ASCII passwords, for compatibility with
-  every PDF reader). Ninja Scan cannot recover a forgotten password.
+- **Share with a password** — shares an AES-256 encrypted copy of the PDF (PDF 2.0
+  security handler, revision 6) that needs a password to open (printable-ASCII
+  passwords, for compatibility with every PDF reader). Ninja Scan cannot recover a forgotten password.
 - **Merge and split** — long-press to select two or more documents and merge
   them (in the order tapped) into a new one; select pages in the viewer and
   copy them into a new document.

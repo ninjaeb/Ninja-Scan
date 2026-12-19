@@ -615,7 +615,7 @@ class ScanRepository(
     }
 
     /**
-     * Builds an AES-128 password-protected copy of the scan (watermarked if
+     * Builds an AES-256 password-protected copy of the scan (watermarked if
      * set) for sharing. Pages are re-rendered from the stored PDF, so this
      * works for scanned, imported and edited documents alike.
      */

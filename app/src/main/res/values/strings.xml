@@ -204,7 +204,7 @@
     <string name="qr_scan_failed">Couldn\'t scan the code</string>
     <string name="qr_no_app">No app can open this</string>
     <string name="protect_pdf">Share with password</string>
-    <string name="protect_pdf_hint">Shares an encrypted copy (AES-128). Anyone opening it needs this password. Ninja Scan can\'t recover a forgotten password.</string>
+    <string name="protect_pdf_hint">Shares an encrypted copy (AES-256). Anyone opening it needs this password. Ninja Scan can\'t recover a forgotten password.</string>
     <string name="password">Password</string>
     <string name="confirm_password">Confirm password</string>
     <string name="password_too_short">Use at least 4 characters</string>

@@ -80,7 +80,7 @@ object PdfEditor {
      * images), applying per-page rotation and an optional diagonal text
      * [watermark] across every page. [isIdCard] targets the watermark at the
      * front/back card regions instead of the whole page — see [applyWatermark].
-     * A non-empty [password] encrypts the output (AES-128) so it can only be
+     * A non-empty [password] encrypts the output (AES-256) so it can only be
      * opened with that password. Returns the number of pages written.
      */
     fun rebuildPdf(
