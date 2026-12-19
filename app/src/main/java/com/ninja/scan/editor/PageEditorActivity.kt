@@ -16,10 +16,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -66,6 +68,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.ninja.scan.DocScannerApp
 import com.ninja.scan.R
+import com.ninja.scan.ui.MaxContentWidth
 import com.ninja.scan.ui.ActionGreen
 import com.ninja.scan.ui.DestructiveRed
 import com.ninja.scan.ui.EditAmber
@@ -239,10 +242,11 @@ private fun PageEditorScreen(scanId: Long, onDone: () -> Unit) {
                 CircularProgressIndicator()
             }
         } else {
+            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
             LazyColumn(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
+                    .widthIn(max = MaxContentWidth)
+                    .fillMaxHeight(),
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -269,6 +273,7 @@ private fun PageEditorScreen(scanId: Long, onDone: () -> Unit) {
                         canRemove = pages.size > 1,
                     )
                 }
+            }
             }
         }
     }

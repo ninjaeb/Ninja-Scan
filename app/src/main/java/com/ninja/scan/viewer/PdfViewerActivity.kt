@@ -28,7 +28,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -154,6 +156,9 @@ class PdfViewerActivity : ComponentActivity() {
             Intent(context, PdfViewerActivity::class.java).putExtra(EXTRA_SCAN_ID, scanId)
     }
 }
+
+/** Widest a PDF page is shown/rendered (dp); keeps pages readable and cheap on tablets. */
+private const val VIEWER_MAX_WIDTH_DP = 720
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -520,15 +525,23 @@ private fun PdfViewerScreen(scanId: Long, onBack: () -> Unit) {
             DisposableEffect(session) {
                 onDispose { session.close() }
             }
+            // On a tablet a page rendered edge to edge is enormous and wastes
+            // memory; render and lay out pages at a readable width, centered.
             val widthPx = with(LocalDensity.current) {
-                LocalConfiguration.current.screenWidthDp.dp.roundToPx()
+                minOf(LocalConfiguration.current.screenWidthDp, VIEWER_MAX_WIDTH_DP).dp.roundToPx()
             }
-            LazyColumn(
-                state = listState,
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding)
                     .background(MaterialTheme.colorScheme.surfaceVariant),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .widthIn(max = VIEWER_MAX_WIDTH_DP.dp)
+                    .fillMaxHeight(),
             ) {
                 if (showLongPressHint && !pageSelectionActive && session.pageCount > 1) {
                     item {
@@ -560,6 +573,7 @@ private fun PdfViewerScreen(scanId: Long, onBack: () -> Unit) {
                         },
                     )
                 }
+            }
             }
         }
     }
