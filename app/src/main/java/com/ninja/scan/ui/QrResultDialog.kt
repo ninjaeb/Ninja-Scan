@@ -22,11 +22,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import com.ninja.scan.R
+import com.ninja.scan.data.BusinessCard
 import com.ninja.scan.util.QrContent
 
 /** Shows what a scanned QR code / barcode contains, with the matching one-tap action. */
 @Composable
-fun QrResultDialog(content: QrContent, onDismiss: () -> Unit) {
+fun QrResultDialog(
+    content: QrContent,
+    onDismiss: () -> Unit,
+    /** Saves a scanned contact as a business card; null hides the button. */
+    onSaveContact: ((BusinessCard) -> Unit)? = null,
+) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
 
@@ -57,6 +63,18 @@ fun QrResultDialog(content: QrContent, onDismiss: () -> Unit) {
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
+                        is QrContent.Contact -> Column {
+                            val card = content.card
+                            Text(
+                                card.name.ifBlank { card.company },
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            listOf(card.jobTitle, card.company.takeIf { card.name.isNotBlank() }, card.phone, card.email, card.website)
+                                .filterNotNull().filter { it.isNotBlank() }
+                                .forEach {
+                                    Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                        }
                         else -> Text(content.raw, style = MaterialTheme.typography.bodyMedium)
                     }
                 }
@@ -81,6 +99,12 @@ fun QrResultDialog(content: QrContent, onDismiss: () -> Unit) {
                         TextButton(onClick = { copy(content.password) }) {
                             Text(stringResource(R.string.qr_copy_password))
                         }
+                    }
+                    is QrContent.Contact -> if (onSaveContact != null) {
+                        TextButton(onClick = {
+                            onSaveContact(content.card)
+                            onDismiss()
+                        }) { Text(stringResource(R.string.qr_save_contact)) }
                     }
                     is QrContent.Text -> Unit
                 }

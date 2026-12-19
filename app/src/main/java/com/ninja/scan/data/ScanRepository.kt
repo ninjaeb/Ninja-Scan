@@ -13,12 +13,15 @@ import android.provider.MediaStore
 import android.util.Log
 import androidx.core.content.ContextCompat
 import com.ninja.scan.R
+import com.ninja.scan.cards.CardReminders
 import com.ninja.scan.drive.BackupCrypto
 import com.ninja.scan.drive.DriveBackup
 import com.ninja.scan.drive.DriveFile
 import com.ninja.scan.drive.DriveManifest
 import com.ninja.scan.drive.DriveRestClient
+import com.ninja.scan.util.CardMatcher
 import com.ninja.scan.util.CardParser
+import com.ninja.scan.util.FollowUpDates
 import com.ninja.scan.util.EditPage
 import com.ninja.scan.util.DocxWriter
 import com.ninja.scan.util.ImageOptimizer
@@ -68,7 +71,7 @@ class ScanRepository(
         val RECEIPT_COLUMNS = listOf("Date", "Merchant", "Currency", "Tax", "Total", "Document")
         val CARD_COLUMNS = listOf(
             "Name", "Company", "Job Title", "Phone", "Email", "Website",
-            "Address", "Notes", "Tags",
+            "Address", "Notes", "Tags", "Met at", "Follow-up",
         )
 
         fun pageFileName(index: Int): String =
@@ -334,6 +337,7 @@ class ScanRepository(
                     downloadCardPhoto(drive, fileId, cardsDir, localKey)
                 }
                 val newId = cardDao.insert(card.copy(id = 0, thumbnailPath = thumbnailPath))
+                CardReminders.sync(context, card.copy(id = newId))
                 for (tagTitle in entry.tagTitles) {
                     val tag = resolveTag(tagTitle)
                     tagDao.addCardTag(CardTagCrossRef(newId, tag.id))
@@ -966,14 +970,36 @@ class ScanRepository(
         } else {
             card.also { cardDao.update(it) }
         }
+        CardReminders.sync(context, saved)
         enqueueBackupIfEnabled()
         return saved
+    }
+
+    /**
+     * Saves a contact read from a QR code. When it is probably someone already
+     * saved, that card is filled in instead of a second one being added.
+     * Returns the saved card and whether it was merged into an existing one.
+     */
+    suspend fun saveScannedContact(contact: BusinessCard): Pair<BusinessCard, Boolean> {
+        val now = System.currentTimeMillis()
+        val existing = findDuplicateCard(contact)
+        return if (existing != null) {
+            saveCard(CardMatcher.merge(existing, contact)) to true
+        } else {
+            saveCard(contact.copy(id = 0, createdAt = now)) to false
+        }
+    }
+
+    /** A saved card that is probably the same person as [card], or null. */
+    suspend fun findDuplicateCard(card: BusinessCard): BusinessCard? = withContext(Dispatchers.IO) {
+        CardMatcher.findDuplicate(card, cardDao.getAll())
     }
 
     suspend fun deleteCard(card: BusinessCard) {
         card.thumbnailPath?.let { File(it).delete() }
         card.photoDriveFileId?.let { DriveBackup.addStaleFileId(context, it) }
         cardDao.delete(card)
+        CardReminders.cancel(context, card.id)
         enqueueBackupIfEnabled()
     }
 
@@ -983,6 +1009,7 @@ class ScanRepository(
             card.thumbnailPath?.let { File(it).delete() }
             card.photoDriveFileId?.let { DriveBackup.addStaleFileId(context, it) }
             cardDao.delete(card)
+            CardReminders.cancel(context, card.id)
         }
         enqueueBackupIfEnabled() // one enqueue for the whole batch, not N
     }
@@ -1021,7 +1048,11 @@ class ScanRepository(
                     VcardWriter.Contact(
                         name = card.name, company = card.company, jobTitle = card.jobTitle,
                         phone = card.phone, email = card.email, website = card.website,
-                        address = card.address, notes = card.notes,
+                        address = card.address,
+                        notes = listOf(
+                            card.notes,
+                            card.metAt.takeIf { it.isNotBlank() }?.let { "Met at: $it" }.orEmpty(),
+                        ).filter { it.isNotBlank() }.joinToString("\n"),
                         tags = tagsByCard[card.id].orEmpty().map { it.title },
                     )
                 }
@@ -1043,6 +1074,8 @@ class ScanRepository(
         card.name, card.company, card.jobTitle, card.phone,
         card.email, card.website, card.address, card.notes,
         tagsByCard[card.id].orEmpty().joinToString(", ") { it.title },
+        card.metAt,
+        card.followUpAt?.let { FollowUpDates.toLocalDate(it).toString() }.orEmpty(),
     )
 
     /** Re-runs on-device OCR over a rebuilt PDF, page by page. Best-effort. */

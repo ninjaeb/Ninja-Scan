@@ -14,6 +14,9 @@
     <!-- Uploading backups to Google Drive -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Business-card follow-up reminders (Android 13+ asks at the moment a reminder is set) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <!-- Saving scanned pages as images to the device gallery pre-scoped-storage -->
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"

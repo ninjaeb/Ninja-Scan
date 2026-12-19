@@ -274,4 +274,24 @@
     <string name="translate_working">Translating…</string>
     <string name="translate_failed">Couldn\'t translate: %1$s. Check your connection for the first download.</string>
     <string name="translate_action">Translate</string>
+    <string name="qr_save_contact">Save as business card</string>
+    <string name="qr_contact_saved">Saved %1$s to business cards</string>
+    <string name="qr_contact_updated">Updated %1$s in business cards</string>
+    <string name="field_met_at">Met at</string>
+    <string name="follow_up_label">Follow-up reminder</string>
+    <string name="follow_up_none">No reminder</string>
+    <string name="follow_up_tomorrow">Tomorrow</string>
+    <string name="follow_up_3_days">In 3 days</string>
+    <string name="follow_up_1_week">In 1 week</string>
+    <string name="follow_up_pick_date">Pick date</string>
+    <string name="follow_up_clear">Clear</string>
+    <string name="follow_up_on">Reminder on %1$s at 9:00</string>
+    <string name="follow_up_notifications_off">Notifications are off, so you won\'t be reminded. Turn them on in system settings.</string>
+    <string name="follow_up_channel">Follow-up reminders</string>
+    <string name="follow_up_notification_title">Follow up with %1$s</string>
+    <string name="follow_up_met_at">Met at %1$s</string>
+    <string name="duplicate_card_title">Already in your cards?</string>
+    <string name="duplicate_card_body">%1$s looks like %2$s, who is already saved. Update that card, or keep both?</string>
+    <string name="duplicate_card_update">Update existing</string>
+    <string name="duplicate_card_keep_both">Keep both</string>
 </resources>

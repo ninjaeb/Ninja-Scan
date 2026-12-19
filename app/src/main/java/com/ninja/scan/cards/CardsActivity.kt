@@ -60,6 +60,7 @@ import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
@@ -111,6 +112,10 @@ import coil.compose.AsyncImage
 import com.ninja.scan.DocScannerApp
 import com.ninja.scan.MainActivity
 import com.ninja.scan.R
+import com.ninja.scan.util.CardMatcher
+import com.ninja.scan.util.FollowUpDates
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import com.ninja.scan.ui.centeredContentPadding
 import com.ninja.scan.about.AboutActivity
 import com.ninja.scan.data.BusinessCard
@@ -383,6 +388,8 @@ private fun CardsScreen(
     val cards by app.repository.cards.collectAsState(initial = emptyList())
     val allTags by app.repository.tags.collectAsState(initial = emptyList())
     var draft by remember { mutableStateOf<BusinessCard?>(null) }
+    // A new card that looks like one already saved: (the new card, its pending tag ids, the saved match).
+    var duplicatePrompt by remember { mutableStateOf<Triple<BusinessCard, List<Long>, BusinessCard>?>(null) }
     var deleting by remember { mutableStateOf<BusinessCard?>(null) }
     var parsing by remember { mutableStateOf(false) }
 
@@ -504,18 +511,70 @@ private fun CardsScreen(
             card = draft!!,
             onBack = { draft = null },
             onSave = { updated, pendingTagIds ->
-                draft = null
                 scope.launch {
-                    val saved = app.repository.saveCard(updated)
-                    // Tags picked before a brand-new card had a real id are
-                    // applied now that saveCard has assigned one.
-                    for (tagId in pendingTagIds) {
-                        app.repository.toggleCardTag(saved.id, tagId, currentlyApplied = false)
+                    // Scanning someone twice shouldn't leave two entries: ask first.
+                    val match = if (updated.id == 0L) app.repository.findDuplicateCard(updated) else null
+                    if (match != null) {
+                        duplicatePrompt = Triple(updated, pendingTagIds, match)
+                    } else {
+                        draft = null
+                        val saved = app.repository.saveCard(updated)
+                        // Tags picked before a brand-new card had a real id are
+                        // applied now that saveCard has assigned one.
+                        for (tagId in pendingTagIds) {
+                            app.repository.toggleCardTag(saved.id, tagId, currentlyApplied = false)
+                        }
+                        tagsByCard = app.repository.getCardTagsByCard()
                     }
-                    tagsByCard = app.repository.getCardTagsByCard()
                 }
             },
         )
+        duplicatePrompt?.let { (incoming, pendingTagIds, match) ->
+            AlertDialog(
+                onDismissRequest = { duplicatePrompt = null },
+                title = { Text(stringResource(R.string.duplicate_card_title)) },
+                text = {
+                    Text(
+                        stringResource(
+                            R.string.duplicate_card_body,
+                            incoming.name.ifBlank { incoming.company }.ifBlank { incoming.email },
+                            match.name.ifBlank { match.company }.ifBlank { match.email },
+                        )
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        duplicatePrompt = null
+                        draft = null
+                        scope.launch {
+                            val saved = app.repository.saveCard(CardMatcher.merge(match, incoming))
+                            for (tagId in pendingTagIds) {
+                                app.repository.toggleCardTag(saved.id, tagId, currentlyApplied = false)
+                            }
+                            tagsByCard = app.repository.getCardTagsByCard()
+                        }
+                    }) { Text(stringResource(R.string.duplicate_card_update)) }
+                },
+                dismissButton = {
+                    Row {
+                        TextButton(onClick = { duplicatePrompt = null }) {
+                            Text(stringResource(R.string.cancel))
+                        }
+                        TextButton(onClick = {
+                            duplicatePrompt = null
+                            draft = null
+                            scope.launch {
+                                val saved = app.repository.saveCard(incoming)
+                                for (tagId in pendingTagIds) {
+                                    app.repository.toggleCardTag(saved.id, tagId, currentlyApplied = false)
+                                }
+                                tagsByCard = app.repository.getCardTagsByCard()
+                            }
+                        }) { Text(stringResource(R.string.duplicate_card_keep_both)) }
+                    }
+                },
+            )
+        }
         return
     }
 
@@ -1042,7 +1101,7 @@ private fun CardRow(
                     style = MaterialTheme.typography.titleMedium,
                     maxLines = 1,
                 )
-                val subtitle = listOf(card.company, card.phone, card.email)
+                val subtitle = listOf(card.company, card.phone, card.email, card.metAt)
                     .filter { it.isNotBlank() }
                     .joinToString(" · ")
                 // A photo backed up already shows solid+tinted; one still
@@ -1074,6 +1133,23 @@ private fun CardRow(
                                 else MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
+                    }
+                }
+                card.followUpAt?.let { at ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            Icons.Filled.Notifications,
+                            contentDescription = null,
+                            modifier = Modifier.size(14.dp),
+                            tint = if (at < System.currentTimeMillis()) MaterialTheme.colorScheme.error
+                            else MaterialTheme.colorScheme.primary,
+                        )
+                        Text(
+                            " " + FollowUpDates.toLocalDate(at)
+                                .format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
                 CardTagsRow(tags)
@@ -1184,6 +1260,8 @@ private fun CardDetailScreen(
     var website by remember(card) { mutableStateOf(card.website) }
     var address by remember(card) { mutableStateOf(card.address) }
     var notes by remember(card) { mutableStateOf(card.notes) }
+    var metAt by remember(card) { mutableStateOf(card.metAt) }
+    var followUpAt by remember(card) { mutableStateOf(card.followUpAt) }
 
     // A brand-new (unsaved) card has id == 0L: tag choices are held locally
     // until `onSave` gives the caller a real id to link them to. For an
@@ -1216,6 +1294,8 @@ private fun CardDetailScreen(
         website = website.trim(),
         address = address.trim(),
         notes = notes.trim(),
+        metAt = metAt.trim(),
+        followUpAt = followUpAt,
     )
 
     Scaffold(
@@ -1469,6 +1549,8 @@ private fun CardDetailScreen(
                 } else null,
             )
             field(notes, R.string.field_notes, { notes = it }, minLines = 3)
+            field(metAt, R.string.field_met_at, { metAt = it })
+            FollowUpSection(followUpAt = followUpAt, onChange = { followUpAt = it })
         }
     }
 

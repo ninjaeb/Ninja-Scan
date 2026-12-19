@@ -271,4 +271,24 @@
     <string name="translate_working">正在翻译…</string>
     <string name="translate_failed">无法翻译:%1$s。首次下载语言包时请检查网络连接。</string>
     <string name="translate_action">翻译</string>
+    <string name="qr_save_contact">保存为名片</string>
+    <string name="qr_contact_saved">已将 %1$s 保存到名片</string>
+    <string name="qr_contact_updated">已更新名片中的 %1$s</string>
+    <string name="field_met_at">相识地点</string>
+    <string name="follow_up_label">跟进提醒</string>
+    <string name="follow_up_none">没有提醒</string>
+    <string name="follow_up_tomorrow">明天</string>
+    <string name="follow_up_3_days">3 天后</string>
+    <string name="follow_up_1_week">1 周后</string>
+    <string name="follow_up_pick_date">选择日期</string>
+    <string name="follow_up_clear">清除</string>
+    <string name="follow_up_on">将于 %1$s 9:00 提醒</string>
+    <string name="follow_up_notifications_off">通知已关闭，因此不会提醒您。请在系统设置中开启。</string>
+    <string name="follow_up_channel">跟进提醒</string>
+    <string name="follow_up_notification_title">跟进 %1$s</string>
+    <string name="follow_up_met_at">相识于 %1$s</string>
+    <string name="duplicate_card_title">已经在名片里了吗？</string>
+    <string name="duplicate_card_body">%1$s 似乎就是已保存的 %2$s。要更新那张名片，还是两张都保留？</string>
+    <string name="duplicate_card_update">更新已有名片</string>
+    <string name="duplicate_card_keep_both">都保留</string>
 </resources>

@@ -17,6 +17,8 @@ sealed interface QrContent {
         val password: String,
         val security: String,
     ) : QrContent
+    /** A contact (vCard or MECARD) that can be saved as a business card. */
+    data class Contact(override val raw: String, val card: com.ninja.scan.data.BusinessCard) : QrContent
     data class Text(override val raw: String) : QrContent
 
     companion object {
@@ -31,6 +33,9 @@ sealed interface QrContent {
             val lower = raw.lowercase()
 
             if (lower.startsWith("wifi:")) parseWifi(raw)?.let { return it }
+            if (lower.startsWith("begin:vcard") || lower.startsWith("mecard:")) {
+                ContactQrParser.parse(raw)?.let { return Contact(raw, it) }
+            }
             if (lower.startsWith("mailto:")) {
                 val address = raw.substring("mailto:".length).substringBefore('?').trim()
                 if (address.isNotEmpty()) return Email(raw, address)

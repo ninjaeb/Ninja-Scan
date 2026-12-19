@@ -97,6 +97,7 @@ import android.text.format.Formatter
 import androidx.compose.ui.platform.LocalContext
 import java.io.File
 import kotlin.math.abs
+import kotlinx.coroutines.launch
 
 private const val HINT_KEY_DOCUMENTS = "documents"
 
@@ -183,6 +184,7 @@ fun ScanListScreen(
 
     var showAddSheet by remember { mutableStateOf(false) }
     var qrResult by remember { mutableStateOf<QrContent?>(null) }
+    val qrScope = androidx.compose.runtime.rememberCoroutineScope()
 
     val context = LocalContext.current
     var viewingRecoveryKey by remember { mutableStateOf(false) }
@@ -606,7 +608,26 @@ fun ScanListScreen(
         )
     }
 
-    qrResult?.let { QrResultDialog(content = it, onDismiss = { qrResult = null }) }
+    qrResult?.let {
+        QrResultDialog(
+            content = it,
+            onDismiss = { qrResult = null },
+            onSaveContact = { card ->
+                val app = context.applicationContext as com.ninja.scan.DocScannerApp
+                qrScope.launch {
+                    val (saved, merged) = app.repository.saveScannedContact(card)
+                    Toast.makeText(
+                        context,
+                        context.getString(
+                            if (merged) R.string.qr_contact_updated else R.string.qr_contact_saved,
+                            saved.name.ifBlank { saved.company },
+                        ),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+            },
+        )
+    }
 
     if (viewingRecoveryKey) {
         DriveBackup.currentRecoveryKey(context)?.let { code ->

@@ -271,4 +271,24 @@
     <string name="translate_working">Menterjemah…</string>
     <string name="translate_failed">Tidak dapat menterjemah: %1$s. Semak sambungan anda untuk muat turun kali pertama.</string>
     <string name="translate_action">Terjemah</string>
+    <string name="qr_save_contact">Simpan sebagai kad perniagaan</string>
+    <string name="qr_contact_saved">%1$s disimpan ke kad perniagaan</string>
+    <string name="qr_contact_updated">%1$s dikemas kini dalam kad perniagaan</string>
+    <string name="field_met_at">Berjumpa di</string>
+    <string name="follow_up_label">Peringatan susulan</string>
+    <string name="follow_up_none">Tiada peringatan</string>
+    <string name="follow_up_tomorrow">Esok</string>
+    <string name="follow_up_3_days">Dalam 3 hari</string>
+    <string name="follow_up_1_week">Dalam 1 minggu</string>
+    <string name="follow_up_pick_date">Pilih tarikh</string>
+    <string name="follow_up_clear">Kosongkan</string>
+    <string name="follow_up_on">Peringatan pada %1$s jam 9:00</string>
+    <string name="follow_up_notifications_off">Pemberitahuan dimatikan, jadi anda tidak akan diingatkan. Hidupkannya dalam tetapan sistem.</string>
+    <string name="follow_up_channel">Peringatan susulan</string>
+    <string name="follow_up_notification_title">Hubungi semula %1$s</string>
+    <string name="follow_up_met_at">Berjumpa di %1$s</string>
+    <string name="duplicate_card_title">Sudah ada dalam kad anda?</string>
+    <string name="duplicate_card_body">%1$s nampak seperti %2$s yang sudah disimpan. Kemas kini kad itu, atau simpan kedua-duanya?</string>
+    <string name="duplicate_card_update">Kemas kini sedia ada</string>
+    <string name="duplicate_card_keep_both">Simpan kedua-duanya</string>
 </resources>
