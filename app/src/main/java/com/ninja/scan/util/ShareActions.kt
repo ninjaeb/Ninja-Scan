@@ -19,9 +19,33 @@ import java.io.File
  */
 object ShareActions {
 
+    private const val DOCX_MIME =
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
     fun sharePdf(activity: ComponentActivity, scan: ScanDocument) {
         launchShare(activity, scan) { repository ->
             listOf(repository.preparePdfForSharing(scan)) to "application/pdf"
+        }
+    }
+
+    /** Shares an AES-encrypted copy of the PDF that needs [password] to open. */
+    fun sharePasswordProtectedPdf(activity: ComponentActivity, scan: ScanDocument, password: String) {
+        launchShare(activity, scan) { repository ->
+            listOf(repository.preparePasswordProtectedPdf(scan, password)) to "application/pdf"
+        }
+    }
+
+    /** Shares the recognized text as a plain .txt file. */
+    fun shareText(activity: ComponentActivity, scan: ScanDocument) {
+        launchShare(activity, scan) { repository ->
+            listOf(repository.prepareTextFile(scan)) to "text/plain"
+        }
+    }
+
+    /** Shares the recognized text as a Word (.docx) file. */
+    fun shareDocx(activity: ComponentActivity, scan: ScanDocument) {
+        launchShare(activity, scan) { repository ->
+            listOf(repository.prepareDocx(scan)) to DOCX_MIME
         }
     }
 
