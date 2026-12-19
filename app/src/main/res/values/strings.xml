@@ -267,4 +267,11 @@
     <string name="receipt_tax">Tax</string>
     <string name="receipt_saved">Receipt details saved</string>
     <string name="export_receipts">Export receipts to Excel</string>
+    <string name="translate_text">Translate</string>
+    <string name="translate_from">From</string>
+    <string name="translate_to">To</string>
+    <string name="translate_note">Translated on this phone. The first time, a language pack (tens of MB) is downloaded; your text is never uploaded.</string>
+    <string name="translate_working">Translating…</string>
+    <string name="translate_failed">Couldn\'t translate: %1$s. Check your connection for the first download.</string>
+    <string name="translate_action">Translate</string>
 </resources>

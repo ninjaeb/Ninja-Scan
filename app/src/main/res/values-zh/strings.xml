@@ -264,4 +264,11 @@
     <string name="receipt_tax">税额</string>
     <string name="receipt_saved">收据详情已保存</string>
     <string name="export_receipts">将收据导出到 Excel</string>
+    <string name="translate_text">翻译</string>
+    <string name="translate_from">源语言</string>
+    <string name="translate_to">目标语言</string>
+    <string name="translate_note">在本机完成翻译。首次使用需下载语言包(数十 MB);您的文字不会被上传。</string>
+    <string name="translate_working">正在翻译…</string>
+    <string name="translate_failed">无法翻译:%1$s。首次下载语言包时请检查网络连接。</string>
+    <string name="translate_action">翻译</string>
 </resources>

@@ -264,4 +264,11 @@
     <string name="receipt_tax">Cukai</string>
     <string name="receipt_saved">Butiran resit disimpan</string>
     <string name="export_receipts">Eksport resit ke Excel</string>
+    <string name="translate_text">Terjemah</string>
+    <string name="translate_from">Daripada</string>
+    <string name="translate_to">Kepada</string>
+    <string name="translate_note">Diterjemah pada telefon ini. Kali pertama, pek bahasa (puluhan MB) dimuat turun; teks anda tidak pernah dimuat naik.</string>
+    <string name="translate_working">Menterjemah…</string>
+    <string name="translate_failed">Tidak dapat menterjemah: %1$s. Semak sambungan anda untuk muat turun kali pertama.</string>
+    <string name="translate_action">Terjemah</string>
 </resources>

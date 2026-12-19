@@ -12,6 +12,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -34,6 +38,10 @@ fun RecognizedTextDialog(
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val trimmed = text.trim()
+    var translating by remember { mutableStateOf(false) }
+    if (translating) {
+        TranslateTextDialog(text = trimmed, onDismiss = { translating = false })
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -66,6 +74,7 @@ fun RecognizedTextDialog(
                     }) { Text(stringResource(R.string.copy_text)) }
                     TextButton(onClick = onShareTxt) { Text(stringResource(R.string.share_as_txt)) }
                     TextButton(onClick = onShareDocx) { Text(stringResource(R.string.share_as_word)) }
+                    TextButton(onClick = { translating = true }) { Text(stringResource(R.string.translate_text)) }
                 }
                 TextButton(onClick = onDismiss, modifier = Modifier.padding(top = 0.dp)) {
                     Text(stringResource(R.string.close))
