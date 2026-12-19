@@ -119,7 +119,7 @@
     <string name="about">About Ninja Scan</string>
     <string name="about_intro">Ninja Scan turns your phone into a fast, free document scanner. Capture documents, ID cards, and business cards, then share, print, or back everything up to Google Drive — no ads, no watermark, no subscription.</string>
     <string name="share_app">Share Ninja Scan</string>
-    <string name="share_app_message">Scan documents and business cards for free with Ninja Scan — no ads, no watermark, no subscription. Get it here: https://share2.io/ninja-scan</string>
+    <string name="share_app_message">Scan documents and business cards for free with Ninja Scan — no ads, no watermark, no subscription.\n\nGet it on Google Play: https://play.google.com/store/apps/details?id=com.ninja.scan\nWebsite: https://gotka.com/ninja-scan\nJoin our WhatsApp community: https://chat.whatsapp.com/IcN8xKtmPmF2Icz9wNstYt?s=cl&amp;p=a&amp;mlu=4</string>
     <string name="rate_app">Rate Ninja Scan on Google Play</string>
     <string name="join_community">Join our WhatsApp community</string>
     <string name="send_feedback">Send feedback</string>
