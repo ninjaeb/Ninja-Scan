@@ -9,6 +9,7 @@ import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +36,7 @@ fun AddContentSheet(
     onScanIdCard: () -> Unit,
     onImportPdf: () -> Unit,
     onImportImages: () -> Unit,
+    onScanQr: () -> Unit,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Text(
@@ -51,6 +53,9 @@ fun AddContentSheet(
         )
         SheetAction(
             Icons.Filled.CreditCard, stringResource(R.string.scan_id_card), ActionGreen, onScanIdCard,
+        )
+        SheetAction(
+            Icons.Filled.QrCodeScanner, stringResource(R.string.scan_qr), ActionGreen, onScanQr,
         )
         SheetAction(
             Icons.Filled.PictureAsPdf, stringResource(R.string.import_pdf), DestructiveRed, onImportPdf,
