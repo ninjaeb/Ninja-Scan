@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.Edit
@@ -137,6 +138,7 @@ fun ScanListScreen(
     onShareLongImageMulti: (List<ScanDocument>) -> Unit,
     onShareSeparatePdfsMulti: (List<ScanDocument>) -> Unit,
     onSaveToCloud: (ScanDocument) -> Unit,
+    onExportReceipts: (List<ScanDocument>) -> Unit,
     onRename: (ScanDocument, String) -> Unit,
     onToggleScanTag: (ScanDocument, DocumentTag, Boolean) -> Unit,
     onCreateTag: (String, String, String) -> Unit,
@@ -235,6 +237,19 @@ fun ScanListScreen(
                                     tint = ActionGreen,
                                 )
                             }
+                        }
+                        IconButton(
+                            onClick = {
+                                val picked = scans.filter { it.id in selectedIds }
+                                selectedIds.clear()
+                                onExportReceipts(picked)
+                            },
+                        ) {
+                            Icon(
+                                Icons.Filled.Receipt,
+                                contentDescription = stringResource(R.string.export_receipts),
+                                tint = EditAmber,
+                            )
                         }
                         IconButton(
                             onClick = {

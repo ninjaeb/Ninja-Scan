@@ -258,4 +258,13 @@
     <string name="annotate_add">Add</string>
     <string name="annotate_note_hint">Note</string>
     <string name="annotate_done">Changes applied</string>
+    <string name="receipt_details">Receipt details</string>
+    <string name="receipt_hint">Read from the scan. Check them before exporting to Excel.</string>
+    <string name="receipt_merchant">Merchant</string>
+    <string name="receipt_date">Date (yyyy-mm-dd)</string>
+    <string name="receipt_currency">Currency</string>
+    <string name="receipt_total">Total</string>
+    <string name="receipt_tax">Tax</string>
+    <string name="receipt_saved">Receipt details saved</string>
+    <string name="export_receipts">Export receipts to Excel</string>
 </resources>

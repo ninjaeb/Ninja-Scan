@@ -214,6 +214,22 @@ class ScanViewModel(private val repository: ScanRepository) : ViewModel() {
         pendingExport = scan
     }
 
+    private var pendingReceipts: List<ScanDocument> = emptyList()
+
+    fun requestReceiptsExport(scans: List<ScanDocument>) {
+        pendingReceipts = scans
+    }
+
+    fun onReceiptsDestination(destination: android.net.Uri?) {
+        val scans = pendingReceipts
+        pendingReceipts = emptyList()
+        if (destination == null || scans.isEmpty()) return
+        viewModelScope.launch {
+            val ok = repository.exportReceiptsXlsx(scans, destination)
+            _events.emit(if (ok) ScanEvent.Exported else ScanEvent.ExportFailed)
+        }
+    }
+
     fun onExportDestination(destination: android.net.Uri?) {
         val scan = pendingExport ?: return
         pendingExport = null

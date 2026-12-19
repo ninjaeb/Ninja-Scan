@@ -255,4 +255,13 @@
     <string name="annotate_add">添加</string>
     <string name="annotate_note_hint">备注</string>
     <string name="annotate_done">更改已应用</string>
+    <string name="receipt_details">收据详情</string>
+    <string name="receipt_hint">内容读取自扫描件。导出到 Excel 前请先核对。</string>
+    <string name="receipt_merchant">商家</string>
+    <string name="receipt_date">日期(yyyy-mm-dd)</string>
+    <string name="receipt_currency">币种</string>
+    <string name="receipt_total">总额</string>
+    <string name="receipt_tax">税额</string>
+    <string name="receipt_saved">收据详情已保存</string>
+    <string name="export_receipts">将收据导出到 Excel</string>
 </resources>

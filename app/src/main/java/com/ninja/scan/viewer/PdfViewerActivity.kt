@@ -45,6 +45,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.Compress
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Draw
@@ -107,6 +108,7 @@ import com.ninja.scan.ui.LongPressHint
 import com.ninja.scan.ui.PagesShareSheet
 import com.ninja.scan.ui.AnnotateDocumentDialog
 import com.ninja.scan.ui.PasswordProtectDialog
+import com.ninja.scan.ui.ReceiptDetailsDialog
 import com.ninja.scan.ui.ReduceSizeDialog
 import com.ninja.scan.ui.ShareBlue
 import com.ninja.scan.ui.RecognizedTextDialog
@@ -182,6 +184,7 @@ private fun PdfViewerScreen(scanId: Long, onBack: () -> Unit) {
     var reducingSize by remember { mutableStateOf(false) }
     var signing by remember { mutableStateOf(false) }
     var annotating by remember { mutableStateOf(false) }
+    var editingReceipt by remember { mutableStateOf(false) }
     var signInitialPage by remember { mutableStateOf(0) }
     val listState = rememberLazyListState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -406,6 +409,13 @@ private fun PdfViewerScreen(scanId: Long, onBack: () -> Unit) {
                                     onClick = { moreMenuOpen = false; viewingText = true },
                                 )
                                 DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.receipt_details)) },
+                                    leadingIcon = {
+                                        Icon(Icons.Filled.Receipt, contentDescription = null, tint = EditAmber)
+                                    },
+                                    onClick = { moreMenuOpen = false; editingReceipt = true },
+                                )
+                                DropdownMenuItem(
                                     text = { Text(stringResource(R.string.reduce_size)) },
                                     leadingIcon = {
                                         Icon(Icons.Filled.Compress, contentDescription = null, tint = ActionGreen)
@@ -628,6 +638,20 @@ private fun PdfViewerScreen(scanId: Long, onBack: () -> Unit) {
                         context.getString(R.string.save_images_failed)
                     }
                     snackbarHostState.showSnackbar(message)
+                }
+            },
+        )
+    }
+
+    if (editingReceipt && current != null) {
+        ReceiptDetailsDialog(
+            initial = app.repository.resolveReceipt(current),
+            onDismiss = { editingReceipt = false },
+            onSave = { receipt ->
+                editingReceipt = false
+                scope.launch {
+                    scan = app.repository.saveReceiptDetails(current, receipt)
+                    snackbarHostState.showSnackbar(context.getString(R.string.receipt_saved))
                 }
             },
         )

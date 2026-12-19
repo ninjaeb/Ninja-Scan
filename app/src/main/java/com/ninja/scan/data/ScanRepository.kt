@@ -28,6 +28,9 @@ import com.ninja.scan.util.PageRanges
 import com.ninja.scan.util.CompressedPdf
 import com.ninja.scan.util.CompressionPlanner
 import com.ninja.scan.util.PageMark
+import com.ninja.scan.util.ParsedReceipt
+import com.ninja.scan.util.ReceiptParser
+import com.ninja.scan.util.XlsxCell
 import com.ninja.scan.util.PageMarkRenderer
 import com.ninja.scan.util.PdfEditor
 import com.ninja.scan.util.TrashPolicy
@@ -62,6 +65,7 @@ class ScanRepository(
         const val ORIGINAL_MAX_DIMENSION_PX = 4096
         const val ORIGINAL_JPEG_QUALITY = 92
         const val SIGNED_PAGE_DIMENSION_PX = 2480
+        val RECEIPT_COLUMNS = listOf("Date", "Merchant", "Currency", "Tax", "Total", "Document")
         val CARD_COLUMNS = listOf(
             "Name", "Company", "Job Title", "Phone", "Email", "Website",
             "Address", "Notes", "Tags",
@@ -718,6 +722,65 @@ class ScanRepository(
                 attempt.delete()
             }
             checkNotNull(best) { "Could not shrink the document" }
+        }
+
+    /**
+     * The receipt fields for [scan]: whatever the user saved, with any missing
+     * piece filled in by reading the recognized text.
+     */
+    fun resolveReceipt(scan: ScanDocument): ParsedReceipt {
+        val parsed = ReceiptParser.parse(scan.ocrText)
+        return ParsedReceipt(
+            merchant = scan.receiptMerchant ?: parsed.merchant,
+            dateMillis = scan.receiptDate ?: parsed.dateMillis,
+            totalCents = scan.receiptTotalCents ?: parsed.totalCents,
+            taxCents = scan.receiptTaxCents ?: parsed.taxCents,
+            currency = scan.receiptCurrency ?: parsed.currency,
+        )
+    }
+
+    /** Saves receipt fields the user confirmed or corrected. */
+    suspend fun saveReceiptDetails(scan: ScanDocument, receipt: ParsedReceipt): ScanDocument =
+        withContext(Dispatchers.IO) {
+            val updated = scan.copy(
+                receiptMerchant = receipt.merchant?.trim()?.takeIf { it.isNotEmpty() },
+                receiptDate = receipt.dateMillis,
+                receiptTotalCents = receipt.totalCents,
+                receiptTaxCents = receipt.taxCents,
+                receiptCurrency = receipt.currency?.trim()?.uppercase(Locale.ROOT)?.takeIf { it.isNotEmpty() },
+            )
+            dao.update(updated)
+            enqueueBackupIfEnabled()
+            updated
+        }
+
+    /**
+     * Writes one spreadsheet row per scan (oldest receipt first): date,
+     * merchant, currency, tax, total and the document title. Amounts are real
+     * numbers so Excel and Sheets can sum them.
+     */
+    suspend fun exportReceiptsXlsx(scans: List<ScanDocument>, destination: Uri): Boolean =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val rows = scans.map { scan -> scan to resolveReceipt(scan) }
+                    .sortedBy { (scan, receipt) -> receipt.dateMillis ?: scan.createdAt }
+                    .map { (scan, receipt) ->
+                        listOf(
+                            XlsxCell.Text(
+                                ReceiptParser.formatDate(receipt.dateMillis ?: scan.createdAt)
+                            ),
+                            XlsxCell.Text(receipt.merchant.orEmpty()),
+                            XlsxCell.Text(receipt.currency.orEmpty()),
+                            XlsxCell.Num(receipt.taxCents?.let(ReceiptParser::formatCents).orEmpty()),
+                            XlsxCell.Num(receipt.totalCents?.let(ReceiptParser::formatCents).orEmpty()),
+                            XlsxCell.Text(scan.title),
+                        )
+                    }
+                val header = RECEIPT_COLUMNS.map { XlsxCell.Text(it) }
+                context.contentResolver.openOutputStream(destination)?.use { output ->
+                    XlsxWriter.writeCells(output, "Receipts", listOf(header) + rows)
+                } != null
+            }.getOrDefault(false)
         }
 
     /** Writes the scan's recognized (OCR) text to a named .txt file for sharing. */

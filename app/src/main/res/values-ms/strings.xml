@@ -255,4 +255,13 @@
     <string name="annotate_add">Tambah</string>
     <string name="annotate_note_hint">Nota</string>
     <string name="annotate_done">Perubahan telah digunakan</string>
+    <string name="receipt_details">Butiran resit</string>
+    <string name="receipt_hint">Dibaca daripada imbasan. Semak sebelum mengeksport ke Excel.</string>
+    <string name="receipt_merchant">Peniaga</string>
+    <string name="receipt_date">Tarikh (yyyy-mm-dd)</string>
+    <string name="receipt_currency">Mata wang</string>
+    <string name="receipt_total">Jumlah</string>
+    <string name="receipt_tax">Cukai</string>
+    <string name="receipt_saved">Butiran resit disimpan</string>
+    <string name="export_receipts">Eksport resit ke Excel</string>
 </resources>

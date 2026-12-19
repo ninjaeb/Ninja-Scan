@@ -174,6 +174,12 @@ class MainActivity : ComponentActivity() {
                     ActivityResultContracts.CreateDocument("application/pdf")
                 ) { uri -> viewModel.onExportDestination(uri) }
 
+                val receiptsLauncher = rememberLauncherForActivityResult(
+                    ActivityResultContracts.CreateDocument(
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                    )
+                ) { uri -> viewModel.onReceiptsDestination(uri) }
+
                 val importPdfLauncher = rememberLauncherForActivityResult(
                     ActivityResultContracts.GetContent()
                 ) { uri -> viewModel.onImportPdf(uri, application as DocScannerApp) }
@@ -424,6 +430,10 @@ class MainActivity : ComponentActivity() {
                     onSaveToCloud = { scan ->
                         viewModel.requestExport(scan)
                         exportLauncher.launch("${scan.title}.pdf")
+                    },
+                    onExportReceipts = { picked ->
+                        viewModel.requestReceiptsExport(picked)
+                        receiptsLauncher.launch("receipts.xlsx")
                     },
                     onRename = viewModel::rename,
                     onToggleScanTag = viewModel::toggleScanTag,
