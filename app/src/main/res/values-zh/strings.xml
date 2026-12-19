@@ -120,6 +120,7 @@
     <string name="about_intro">Ninja Scan 让您的手机秒变快速、免费的文档扫描仪。拍摄文档、身份证和名片,然后分享、打印,或将所有内容备份到 Google Drive — 无广告、无水印、无需订阅。</string>
     <string name="share_app">分享 Ninja Scan</string>
     <string name="share_app_message">使用 Ninja Scan 免费扫描文档和名片 — 无广告、无水印、无需订阅。点击获取:https://share2.io/ninja-scan</string>
+    <string name="rate_app">在 Google Play 上为 Ninja Scan 评分</string>
     <string name="join_community">加入我们的 WhatsApp 社群</string>
     <string name="send_feedback">发送反馈</string>
     <string name="visit_website">访问我们的网站</string>
@@ -201,7 +202,7 @@
     <string name="qr_scan_failed">无法扫描该代码</string>
     <string name="qr_no_app">没有可打开此内容的应用</string>
     <string name="protect_pdf">加密分享（需密码）</string>
-    <string name="protect_pdf_hint">分享加密副本（AES-128），打开时需要此密码。忘记密码后 Ninja Scan 无法找回。</string>
+    <string name="protect_pdf_hint">分享加密副本（AES-256），打开时需要此密码。忘记密码后 Ninja Scan 无法找回。</string>
     <string name="password">密码</string>
     <string name="confirm_password">确认密码</string>
     <string name="password_too_short">至少需要 4 个字符</string>

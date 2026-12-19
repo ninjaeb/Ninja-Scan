@@ -15,9 +15,11 @@ New: sign documents with your finger, share a PDF with a password, merge documen
   it into place on any page. It is flattened into the page and the PDF is
   rebuilt, so thumbnails, search text and Drive backup stay in step. Not
   available for ID-card scans.
-- **Share with a password**: shares an AES-128 encrypted copy of a PDF that
-  needs a password to open (4-32 printable-ASCII characters). A forgotten
-  password cannot be recovered.
+- **Share with a password**: shares an AES-256 encrypted copy of a PDF (PDF 2.0
+  security handler) that needs a password to open (4-32 printable-ASCII
+  characters). A forgotten password cannot be recovered. Readers older than
+  Adobe Acrobat X (2010) cannot open AES-256 files; current PDF readers and
+  browsers can.
 - **Merge documents**: long-press to select two or more documents and merge
   them, in the order tapped, into a new document. The originals are untouched.
 - **Copy pages to a new document**: select pages in the viewer and split them

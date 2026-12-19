@@ -11,7 +11,7 @@ New: sign documents with your finger, share a PDF with a password, merge documen
 **Ninja Scan 2.0 is here** — sign, protect, merge and scan QR codes, all still without an account, ads or a subscription.
 
 - **Sign documents with your finger.** Draw your signature once, then drag and pinch it into place on any page. It is flattened into the page, so it travels with the PDF wherever you share it.
-- **Share a PDF with a password.** Send an encrypted copy (AES-128) that only opens with the password you choose. Ninja Scan can't recover a forgotten password, so keep it somewhere safe.
+- **Share a PDF with a password.** Send an encrypted copy (AES-256) that only opens with the password you choose. Ninja Scan can't recover a forgotten password, so keep it somewhere safe.
 - **Merge documents, or split pages out.** Select several documents and merge them into one, in the order you tap. Or select pages inside a document and copy them into a new one. Your originals stay as they were.
 - **Scan QR codes and barcodes.** Links, email addresses, phone numbers and Wi-Fi codes get a one-tap action. It uses Google's scanner, so no extra camera permission is needed.
 - **Copy the text, or take it to Word.** Every scan's recognized text can be viewed and copied, or shared as a plain-text or Word (.docx) file.
@@ -22,7 +22,7 @@ New: sign documents with your finger, share a PDF with a password, merge documen
 
 - **"The full feature list" section:** add cards for *Sign a document*, *Password-protected PDFs*, *Merge and split*, *QR and barcode scanner*, and extend *Export in whatever format fits* with ".txt and Word (.docx) text" and extend *Cards straight into Contacts* with "vCard export for CRMs".
 - **FAQ — "Can I export a scan as something other than a PDF?":** add "You can also copy the recognized text, or share it as a .txt or Word file."
-- **FAQ (new) — "Can I password-protect or sign a PDF?":** "Yes. Open a document, tap the menu and choose Share with password to send an AES-128 encrypted copy, or Sign document to draw a signature and place it on any page. Signing isn't available for ID-card scans."
+- **FAQ (new) — "Can I password-protect or sign a PDF?":** "Yes. Open a document, tap the menu and choose Share with password to send an AES-256 encrypted copy, or Sign document to draw a signature and place it on any page. Signing isn't available for ID-card scans."
 
 ---
 

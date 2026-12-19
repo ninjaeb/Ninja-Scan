@@ -120,6 +120,7 @@
     <string name="about_intro">Ninja Scan mengubah telefon anda menjadi pengimbas dokumen yang pantas dan percuma. Tangkap dokumen, kad pengenalan dan kad perniagaan, kemudian kongsi, cetak, atau sandarkan semuanya ke Google Drive — tiada iklan, tiada tera air, tiada langganan.</string>
     <string name="share_app">Kongsi Ninja Scan</string>
     <string name="share_app_message">Imbas dokumen dan kad perniagaan secara percuma dengan Ninja Scan — tiada iklan, tiada tera air, tiada langganan. Dapatkan di sini: https://share2.io/ninja-scan</string>
+    <string name="rate_app">Nilaikan Ninja Scan di Google Play</string>
     <string name="join_community">Sertai komuniti WhatsApp kami</string>
     <string name="send_feedback">Hantar maklum balas</string>
     <string name="visit_website">Lawati laman web kami</string>
@@ -201,7 +202,7 @@
     <string name="qr_scan_failed">Tidak dapat mengimbas kod</string>
     <string name="qr_no_app">Tiada aplikasi yang boleh membuka ini</string>
     <string name="protect_pdf">Kongsi dengan kata laluan</string>
-    <string name="protect_pdf_hint">Berkongsi salinan yang disulitkan (AES-128). Sesiapa yang membukanya memerlukan kata laluan ini. Ninja Scan tidak dapat memulihkan kata laluan yang terlupa.</string>
+    <string name="protect_pdf_hint">Berkongsi salinan yang disulitkan (AES-256). Sesiapa yang membukanya memerlukan kata laluan ini. Ninja Scan tidak dapat memulihkan kata laluan yang terlupa.</string>
     <string name="password">Kata laluan</string>
     <string name="confirm_password">Sahkan kata laluan</string>
     <string name="password_too_short">Gunakan sekurang-kurangnya 4 aksara</string>

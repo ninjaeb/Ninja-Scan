@@ -120,6 +120,7 @@
     <string name="about_intro">Ninja Scan turns your phone into a fast, free document scanner. Capture documents, ID cards, and business cards, then share, print, or back everything up to Google Drive — no ads, no watermark, no subscription.</string>
     <string name="share_app">Share Ninja Scan</string>
     <string name="share_app_message">Scan documents and business cards for free with Ninja Scan — no ads, no watermark, no subscription. Get it here: https://share2.io/ninja-scan</string>
+    <string name="rate_app">Rate Ninja Scan on Google Play</string>
     <string name="join_community">Join our WhatsApp community</string>
     <string name="send_feedback">Send feedback</string>
     <string name="visit_website">Visit our website</string>
@@ -204,7 +205,7 @@
     <string name="qr_scan_failed">Couldn\'t scan the code</string>
     <string name="qr_no_app">No app can open this</string>
     <string name="protect_pdf">Share with password</string>
-    <string name="protect_pdf_hint">Shares an encrypted copy (AES-128). Anyone opening it needs this password. Ninja Scan can\'t recover a forgotten password.</string>
+    <string name="protect_pdf_hint">Shares an encrypted copy (AES-256). Anyone opening it needs this password. Ninja Scan can\'t recover a forgotten password.</string>
     <string name="password">Password</string>
     <string name="confirm_password">Confirm password</string>
     <string name="password_too_short">Use at least 4 characters</string>
