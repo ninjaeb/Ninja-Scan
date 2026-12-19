@@ -241,4 +241,18 @@
     <string name="reduce_size_note">Halaman dimampatkan semula supaya muat. Fail asal anda tidak berubah.</string>
     <string name="reduce_size_share">Kongsi PDF yang lebih kecil</string>
     <string name="reduce_size_not_reached">Saiz itu tidak dapat dicapai. Versi terkecil dikongsi: %1$s.</string>
+    <string name="annotate_title">Anotasi dan redaksi</string>
+    <string name="annotate_redact">Redaksi</string>
+    <string name="annotate_highlight">Serlah</string>
+    <string name="annotate_draw">Lukis</string>
+    <string name="annotate_text">Teks</string>
+    <string name="annotate_hint_redact">Seret pada apa-apa yang mahu dihitamkan. Ia tidak boleh dipulihkan selepas digunakan.</string>
+    <string name="annotate_hint_highlight">Seret pada teks untuk menyerlahkannya.</string>
+    <string name="annotate_hint_draw">Lukis dengan jari anda.</string>
+    <string name="annotate_hint_text">Ketik di tempat nota patut diletakkan.</string>
+    <string name="annotate_redact_warning">Kawasan yang diredaksi dibuang selama-lamanya, daripada halaman, fail asal yang disimpan dan teks boleh cari. Salinan yang sudah dikongsi atau disandarkan ke Drive tidak terjejas.</string>
+    <string name="annotate_apply">Guna</string>
+    <string name="annotate_add">Tambah</string>
+    <string name="annotate_note_hint">Nota</string>
+    <string name="annotate_done">Perubahan telah digunakan</string>
 </resources>

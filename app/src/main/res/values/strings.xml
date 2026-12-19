@@ -244,4 +244,18 @@
     <string name="reduce_size_note">Pages are re-compressed to fit. Your original stays unchanged.</string>
     <string name="reduce_size_share">Share smaller PDF</string>
     <string name="reduce_size_not_reached">Couldn\'t reach that size. Shared the smallest version: %1$s.</string>
+    <string name="annotate_title">Annotate and redact</string>
+    <string name="annotate_redact">Redact</string>
+    <string name="annotate_highlight">Highlight</string>
+    <string name="annotate_draw">Draw</string>
+    <string name="annotate_text">Text</string>
+    <string name="annotate_hint_redact">Drag over anything to black out. It can\'t be recovered once applied.</string>
+    <string name="annotate_hint_highlight">Drag over text to highlight it.</string>
+    <string name="annotate_hint_draw">Draw with your finger.</string>
+    <string name="annotate_hint_text">Tap where the note should go.</string>
+    <string name="annotate_redact_warning">Redacted areas are removed for good, from the page, the saved original and the searchable text. Copies already shared or backed up to Drive are not affected.</string>
+    <string name="annotate_apply">Apply</string>
+    <string name="annotate_add">Add</string>
+    <string name="annotate_note_hint">Note</string>
+    <string name="annotate_done">Changes applied</string>
 </resources>

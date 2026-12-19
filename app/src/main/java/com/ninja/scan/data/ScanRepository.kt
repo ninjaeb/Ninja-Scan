@@ -5,6 +5,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -26,6 +27,8 @@ import com.ninja.scan.util.OcrLayout
 import com.ninja.scan.util.PageRanges
 import com.ninja.scan.util.CompressedPdf
 import com.ninja.scan.util.CompressionPlanner
+import com.ninja.scan.util.PageMark
+import com.ninja.scan.util.PageMarkRenderer
 import com.ninja.scan.util.PdfEditor
 import com.ninja.scan.util.TrashPolicy
 import com.ninja.scan.util.VcardWriter
@@ -1311,6 +1314,50 @@ class ScanRepository(
             applyPageEdits(scan.id, pages, scan.watermark)
         } finally {
             stamped.delete()
+        }
+    }
+
+    /**
+     * Flattens annotations (redaction boxes, highlights, pen strokes, notes)
+     * into the pages they were drawn on and rebuilds the document.
+     *
+     * Redaction is only real if the covered content is gone everywhere it
+     * could be recovered from, so this goes through [applyPageEdits]: each
+     * marked page becomes a fresh image (the black box is burned into the
+     * pixels), the stored full-resolution original of that page is replaced by
+     * the same marked image, and the document's searchable text is re-read
+     * from the new pages.
+     */
+    suspend fun applyAnnotations(
+        scan: ScanDocument,
+        marksByPage: Map<Int, List<PageMark>>,
+    ): ScanDocument = withContext(Dispatchers.IO) {
+        require(!scan.isIdCard) { "ID card scans can't be annotated" }
+        val source = File(scan.pdfPath)
+        val pageCount = PdfEditor.pageCount(source)
+        val marked = marksByPage.filter { (index, marks) -> index in 0 until pageCount && marks.isNotEmpty() }
+        require(marked.isNotEmpty()) { "Nothing to apply" }
+
+        val temps = mutableListOf<File>()
+        try {
+            val pages = List(pageCount) { index ->
+                val marks = marked[index] ?: return@List EditPage.FromPdf(index)
+                val rendered = PdfEditor.renderPageFromFile(source, index, SIGNED_PAGE_DIMENSION_PX, 0)
+                    ?: error("Could not read page ${index + 1}")
+                val page = if (rendered.isMutable) rendered
+                else rendered.copy(Bitmap.Config.ARGB_8888, true).also { rendered.recycle() }
+                PageMarkRenderer.draw(Canvas(page), page.width.toFloat(), page.height.toFloat(), marks)
+                val file = File(context.cacheDir, "annotated_${System.currentTimeMillis()}_$index.jpg")
+                temps.add(file)
+                FileOutputStream(file).use {
+                    page.compress(Bitmap.CompressFormat.JPEG, ORIGINAL_JPEG_QUALITY, it)
+                }
+                page.recycle()
+                EditPage.FromImage(Uri.fromFile(file))
+            }
+            applyPageEdits(scan.id, pages, scan.watermark)
+        } finally {
+            temps.forEach { it.delete() }
         }
     }
 

@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.BrandingWatermark
 import androidx.compose.material.icons.filled.CallSplit
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.Compress
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -104,6 +105,7 @@ import com.ninja.scan.ui.FolderIndigo
 import com.ninja.scan.ui.HintPrefs
 import com.ninja.scan.ui.LongPressHint
 import com.ninja.scan.ui.PagesShareSheet
+import com.ninja.scan.ui.AnnotateDocumentDialog
 import com.ninja.scan.ui.PasswordProtectDialog
 import com.ninja.scan.ui.ReduceSizeDialog
 import com.ninja.scan.ui.ShareBlue
@@ -179,6 +181,7 @@ private fun PdfViewerScreen(scanId: Long, onBack: () -> Unit) {
     var protectingPdf by remember { mutableStateOf(false) }
     var reducingSize by remember { mutableStateOf(false) }
     var signing by remember { mutableStateOf(false) }
+    var annotating by remember { mutableStateOf(false) }
     var signInitialPage by remember { mutableStateOf(0) }
     val listState = rememberLazyListState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -417,6 +420,22 @@ private fun PdfViewerScreen(scanId: Long, onBack: () -> Unit) {
                                     onClick = { moreMenuOpen = false; protectingPdf = true },
                                 )
                                 DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.annotate_title)) },
+                                    // Same restriction as signing: an ID-card scan is one composite
+                                    // page over separate front/back originals, which a redaction
+                                    // couldn't reach, so the unredacted original would survive.
+                                    enabled = current?.isIdCard == false,
+                                    leadingIcon = {
+                                        Icon(Icons.Filled.Brush, contentDescription = null, tint = FolderIndigo)
+                                    },
+                                    onClick = {
+                                        moreMenuOpen = false
+                                        val hintRows = if (showLongPressHint) 1 else 0
+                                        signInitialPage = (listState.firstVisibleItemIndex - hintRows).coerceAtLeast(0)
+                                        annotating = true
+                                    },
+                                )
+                                DropdownMenuItem(
                                     text = { Text(stringResource(R.string.sign_document)) },
                                     // ID-card scans are one composite page over separate
                                     // front/back originals, so they can't be signed safely.
@@ -609,6 +628,31 @@ private fun PdfViewerScreen(scanId: Long, onBack: () -> Unit) {
                         context.getString(R.string.save_images_failed)
                     }
                     snackbarHostState.showSnackbar(message)
+                }
+            },
+        )
+    }
+
+    if (annotating && current != null) {
+        AnnotateDocumentDialog(
+            pdf = File(current.pdfPath),
+            pageCount = current.pageCount,
+            initialPage = signInitialPage,
+            onDismiss = { annotating = false },
+            onApply = { marksByPage ->
+                annotating = false
+                Toast.makeText(context, R.string.working, Toast.LENGTH_SHORT).show()
+                scope.launch {
+                    runCatching { app.repository.applyAnnotations(current, marksByPage) }
+                        .onSuccess {
+                            scan = it
+                            snackbarHostState.showSnackbar(context.getString(R.string.annotate_done))
+                        }
+                        .onFailure {
+                            snackbarHostState.showSnackbar(
+                                context.getString(R.string.edit_failed, it.message ?: "unknown error")
+                            )
+                        }
                 }
             },
         )

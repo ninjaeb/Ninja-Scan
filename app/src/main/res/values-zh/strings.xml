@@ -241,4 +241,18 @@
     <string name="reduce_size_note">页面会被重新压缩以符合限制,原文件保持不变。</string>
     <string name="reduce_size_share">分享较小的 PDF</string>
     <string name="reduce_size_not_reached">无法达到该大小,已分享最小版本:%1$s。</string>
+    <string name="annotate_title">批注与涂黑</string>
+    <string name="annotate_redact">涂黑</string>
+    <string name="annotate_highlight">高亮</string>
+    <string name="annotate_draw">绘制</string>
+    <string name="annotate_text">文字</string>
+    <string name="annotate_hint_redact">拖动选中要涂黑的内容。应用后无法恢复。</string>
+    <string name="annotate_hint_highlight">拖动选中文字以高亮。</string>
+    <string name="annotate_hint_draw">用手指绘制。</string>
+    <string name="annotate_hint_text">点按要放置备注的位置。</string>
+    <string name="annotate_redact_warning">涂黑的区域会被彻底移除,包括页面、已保存的原图和可搜索的文字。已分享出去或已备份到 Drive 的副本不受影响。</string>
+    <string name="annotate_apply">应用</string>
+    <string name="annotate_add">添加</string>
+    <string name="annotate_note_hint">备注</string>
+    <string name="annotate_done">更改已应用</string>
 </resources>
